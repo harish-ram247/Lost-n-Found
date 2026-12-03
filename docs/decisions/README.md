@@ -1,0 +1,56 @@
+# Decision records
+
+One file per decision that would be hard or costly to change later: a tool, a design rule, a trade-off. Small choices go in the [dev log](../devlog.md) instead.
+
+## Index
+
+| # | Decision | Status | Date |
+| :--- | :--- | :--- | :--- |
+| [0001](0001-database-postgresql.md) | PostgreSQL with pgvector as the database | Accepted | 2026-12-02 |
+| [0002](0002-backend-spring-boot.md) | Spring Boot with Kotlin for the backend | Accepted | 2026-12-03 |
+| [0003](0003-auth-firebase.md) | Firebase Auth for sign-in | Accepted | 2026-12-03 |
+| [0004](0004-client-platform.md) | Android app as the client platform | Accepted | 2026-12-03 |
+| [0005](0005-notifications-and-staff-role.md) | Match notifications and a staff role in the core build | Accepted | 2026-12-03 |
+| [0006](0006-notification-reliability-and-claim-abuse.md) | Alert threshold, reliable delivery and claim spam limits | Accepted | 2026-12-03 |
+| [0007](0007-repository-layout-and-toolchain.md) | One repository, three independent builds, pinned toolchain | Accepted | 2026-12-03 |
+
+## Rules
+
+- Number files in order: `0005-short-name.md`.
+- Never rewrite an accepted record. If the decision changes, write a new record and set the old one's status to "Superseded by 00NN".
+- Fill in "What I learned" at the end of the phase in which the decision was tested.
+
+## Template
+
+```markdown
+# 00NN. Title
+
+- **Status:** Proposed | Accepted | Superseded by 00NN
+- **Date:** YYYY-MM-DD
+- **Phase:** which phase
+- **Area:** Client | Backend | Database | AI | DevOps | Security | Product
+
+## Context
+What problem forced a choice, and what constraints apply.
+
+## Options
+Each option considered, with its main pros and cons.
+
+## Decision
+What was chosen.
+
+## Why
+The reasons, tied to this project.
+
+## Limitations and consequences
+What this costs, what becomes harder, what new work it creates.
+
+## Revisit if
+The evidence that would make me change it.
+
+## Questions an interviewer might ask
+And short answers.
+
+## What I learned (fill in at the phase review)
+What actually happened, and whether the reasoning held.
+```

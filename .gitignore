@@ -1,0 +1,33 @@
+# Secrets and machine-specific config
+.env
+local.properties
+
+# Editors and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Gradle and Kotlin builds
+.gradle/
+build/
+.kotlin/
+
+# Android
+*.apk
+*.aab
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Data that must never be committed
+*.db
+*.sqlite
+uploads/

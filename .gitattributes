@@ -1,0 +1,10 @@
+* text=auto
+
+# Shell scripts must keep Unix line endings or they fail in Docker and CI
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+
+*.jar binary
+*.png binary
+*.docx binary

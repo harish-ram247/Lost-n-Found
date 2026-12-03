@@ -1,0 +1,43 @@
+# Local development stack: database, backend API and ML service.
+# Start everything:  docker compose up --build
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_DB: lostnfound
+      POSTGRES_USER: lostnfound
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+    ports:
+      # Host port 5433, because a locally installed PostgreSQL often already uses 5432
+      - "127.0.0.1:5433:5432"
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/18/docker
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lostnfound -d lostnfound"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ml:
+    build: ./ml
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  api:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/lostnfound
+      DB_USER: lostnfound
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ML_BASE_URL: http://ml:8000
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      ml:
+        condition: service_started
+
+volumes:
+  db-data:

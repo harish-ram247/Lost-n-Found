@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: lostnfound-api
+  datasource:
+    # Defaults suit `docker compose` on your own machine. Real values come from environment variables.
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/lostnfound}
+    username: ${DB_USER:lostnfound}
+    password: ${DB_PASSWORD:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

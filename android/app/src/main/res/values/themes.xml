@@ -1,0 +1,4 @@
+<resources>
+    <!-- Window theme only. Colours and typography come from the Compose MaterialTheme. -->
+    <style name="Theme.LostnFound" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
