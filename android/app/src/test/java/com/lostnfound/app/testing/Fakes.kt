@@ -69,6 +69,15 @@ class FakeItemRepository(var all: List<Item> = emptyList(), private val pageSize
         return ItemPage(matching.subList(start, end), if (end < matching.size) end.toString() else null)
     }
 
+    override suspend fun mine(cursor: String?, limit: Int): ItemPage {
+        feedCalls += null to cursor
+        maybeFail()
+        val matching = all.filter { it.mine }
+        val start = cursor?.toInt() ?: 0
+        val end = minOf(start + pageSize, matching.size)
+        return ItemPage(matching.subList(start, end), if (end < matching.size) end.toString() else null)
+    }
+
     override suspend fun item(id: String): Item {
         maybeFail()
         return all.firstOrNull { it.id == id } ?: throw IOException("not found")

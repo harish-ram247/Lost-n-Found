@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.ui.common.statusLabel
 import com.lostnfound.app.ui.formatDate
 import com.lostnfound.app.ui.formatDateTime
 
@@ -101,6 +102,7 @@ private fun ItemDetails(item: Item, error: String?, deleting: Boolean, onDelete:
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(item.title, style = MaterialTheme.typography.headlineSmall)
+        item.statusLabel()?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error) }
         Text(item.description, style = MaterialTheme.typography.bodyLarge)
         HorizontalDivider()
         Field("Category", item.category.label)

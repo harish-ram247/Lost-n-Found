@@ -32,10 +32,17 @@ class ItemService(
 
     fun get(id: UUID): Item = items.findById(id) ?: throw NotFoundException("Item not found.")
 
-    fun feed(filter: FeedFilter, cursor: String?, limit: Int): Pair<List<Item>, String?> {
+    fun feed(filter: FeedFilter, cursor: String?, limit: Int): Pair<List<Item>, String?> =
+        paged(cursor, limit) { c -> items.findFeed(filter, c, limit, clock.instant()) }
+
+    /** The signed-in user's own reports, whatever their status. */
+    fun mine(user: AppUser, cursor: String?, limit: Int): Pair<List<Item>, String?> =
+        paged(cursor, limit) { c -> items.findByReporter(user.id, c, limit) }
+
+    private fun paged(cursor: String?, limit: Int, load: (FeedCursor?) -> List<Item>): Pair<List<Item>, String?> {
         if (limit !in 1..MAX_PAGE_SIZE) throw BadRequestException("limit must be between 1 and $MAX_PAGE_SIZE.")
-        val page = items.findFeed(filter, cursor?.let(::decodeCursor), limit, clock.instant())
-        // A full page means there may be more; a short page is the end of the feed.
+        val page = load(cursor?.let(::decodeCursor))
+        // A full page means there may be more; a short page is the end of the list.
         val next = if (page.size == limit) page.last().let { encodeCursor(FeedCursor(it.createdAt, it.id)) } else null
         return page to next
     }

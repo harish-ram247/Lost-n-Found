@@ -196,4 +196,43 @@ class ItemApiTests {
         mvc.perform(get("/api/items?type=FOUND").signedInAs("alice"))
             .andExpect(jsonPath("$.items", hasSize<Any>(1)))
     }
+
+    // --- my items -------------------------------------------------------------
+
+    @Test
+    fun `my items lists only my reports, including expired and closed ones`() {
+        val open = createItem("alice")
+        val expired = createItem("alice", foundItem(title = "Old umbrella"))
+        val closed = createItem("alice", foundItem(title = "Returned keys"))
+        createItem("bob", foundItem(title = "Bob's charger"))
+        jdbc.sql("UPDATE items SET expires_at = now() - interval '1 day', created_at = now() - interval '31 days' WHERE id = CAST(:id AS uuid)")
+            .param("id", expired).update()
+        jdbc.sql("UPDATE items SET status = 'CLOSED' WHERE id = CAST(:id AS uuid)").param("id", closed).update()
+
+        val body = json.readTree(
+            mvc.perform(get("/api/me/items").signedInAs("alice"))
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.items", hasSize<Any>(3)))
+                .andReturn().response.contentAsString,
+        )
+        val items = body.get("items").let { arr -> (0 until arr.size()).map { arr.get(it) } }
+        kotlin.test.assertEquals(setOf(open, expired, closed), items.map { it.get("id").asString() }.toSet())
+        kotlin.test.assertTrue(items.all { it.get("mine").asBoolean() })
+
+        // The public feed still hides the expired and closed ones.
+        mvc.perform(get("/api/items").signedInAs("alice")).andExpect(jsonPath("$.items", hasSize<Any>(2)))
+    }
+
+    @Test
+    fun `my items pages like the feed`() {
+        repeat(3) { createItem("alice", foundItem(title = "Item number $it")) }
+        val first = json.readTree(
+            mvc.perform(get("/api/me/items?limit=2").signedInAs("alice"))
+                .andExpect(jsonPath("$.items", hasSize<Any>(2)))
+                .andReturn().response.contentAsString,
+        )
+        mvc.perform(get("/api/me/items?limit=2&cursor=${first.get("nextCursor").asString()}").signedInAs("alice"))
+            .andExpect(jsonPath("$.items", hasSize<Any>(1)))
+            .andExpect(jsonPath("$.nextCursor").value(nullValue()))
+    }
 }

@@ -83,6 +83,9 @@ interface LostnFoundApi {
         @Query("limit") limit: Int,
     ): ItemPage
 
+    @GET("api/me/items")
+    suspend fun myItems(@Query("cursor") cursor: String?, @Query("limit") limit: Int): ItemPage
+
     @GET("api/items/{id}")
     suspend fun item(@Path("id") id: String): Item
 

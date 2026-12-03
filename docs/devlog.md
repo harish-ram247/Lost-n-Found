@@ -25,6 +25,31 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-03 · Phase 2: "My items" screen
+
+**Did:**
+- Backend: `GET /api/me/items` returns everything the signed-in user reported, in any status and including expired items, newest first, with the same keyset paging as the feed. Two new API tests (18 backend tests in total).
+- Android: "My items" screen, opened from the person icon on the feed. Expired and closed items are labelled, also on the detail page.
+- Moved paging, refresh and error handling out of the feed into a shared `PagedItemsViewModel` and `PagedItemList` composable, used by both lists. 23 Android unit tests pass, including the unchanged feed tests.
+
+**Decided:**
+- A separate endpoint, not a `mine=true` flag on the feed: the feed shows only open, unexpired items, while this shows all of yours. Two flags mixing in one query would be easy to get wrong.
+- No new database index. The `reporter_id` index already exists and one person has only a few dozen items, so sorting them is cheap. Add a `(reporter_id, created_at, id)` index only if a query plan shows a problem.
+- Expired items stay visible to their owner until the cleanup job deletes them, so people can see why an item left the feed.
+
+**Broke / stuck:**
+- Kotlin picked Jackson 3's own `JsonNode.map` instead of the list `map`, which turned a list of ids into a string. Fixed by indexing the JSON array explicitly in the test.
+
+**Learned:**
+- A base ViewModel must not call a subclass's method from its own `init`: the subclass's fields aren't set yet. On a phone, `viewModelScope` starts work immediately, so this would crash. Each subclass calls `refresh()` itself.
+- A refactor is safest when existing tests keep passing without edits to what they check.
+
+**Next:**
+- Try the app on my phone with `adb reverse`, then open the pull request.
+- Photo upload with EXIF stripping.
+
+---
+
 ## 2026-12-03 · Phase 2, slice 1: Android app
 
 **Did:**

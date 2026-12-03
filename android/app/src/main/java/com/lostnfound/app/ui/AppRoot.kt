@@ -22,6 +22,7 @@ import com.lostnfound.app.ui.auth.VerifyEmailScreen
 import com.lostnfound.app.ui.detail.DetailScreen
 import com.lostnfound.app.ui.detail.DetailViewModel
 import com.lostnfound.app.ui.feed.FeedScreen
+import com.lostnfound.app.ui.mine.MyItemsScreen
 import com.lostnfound.app.ui.report.ReportScreen
 import kotlinx.serialization.Serializable
 
@@ -29,6 +30,7 @@ import kotlinx.serialization.Serializable
 // stack); the last one is on screen. @Serializable lets the list survive process death.
 @Serializable data object FeedKey : NavKey
 @Serializable data object ReportKey : NavKey
+@Serializable data object MyItemsKey : NavKey
 @Serializable data class DetailKey(val itemId: String) : NavKey
 
 /** Picks the top-level screen from the sign-in state. */
@@ -66,6 +68,7 @@ private fun SignedInApp(onSignOut: () -> Unit) {
                     vm = hiltViewModel(),
                     onOpenItem = { id -> backStack.add(DetailKey(id)) },
                     onReport = { backStack.add(ReportKey) },
+                    onMyItems = { backStack.add(MyItemsKey) },
                     onSignOut = onSignOut,
                 )
             }
@@ -78,6 +81,13 @@ private fun SignedInApp(onSignOut: () -> Unit) {
                         back()
                         backStack.add(DetailKey(id))
                     },
+                )
+            }
+            entry<MyItemsKey> {
+                MyItemsScreen(
+                    vm = hiltViewModel(),
+                    onBack = ::back,
+                    onOpenItem = { id -> backStack.add(DetailKey(id)) },
                 )
             }
             entry<DetailKey> { key ->

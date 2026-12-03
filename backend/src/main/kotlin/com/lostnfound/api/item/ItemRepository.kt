@@ -93,6 +93,19 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
 
         filter.type?.let { where += "i.type = :type"; params["type"] = it.name }
         filter.category?.let { where += "i.category = :category"; params["category"] = it.name }
+        return page(where, params, cursor)
+    }
+
+    /**
+     * Everything one user reported, in any status and including expired items (until the
+     * cleanup job deletes them), newest first. A user has few items, so the existing
+     * reporter_id index is enough; no extra index for the sort.
+     */
+    fun findByReporter(reporterId: UUID, cursor: FeedCursor?, limit: Int): List<Item> =
+        page(mutableListOf("i.reporter_id = :reporterId"), mutableMapOf("reporterId" to reporterId, "limit" to limit), cursor)
+
+    /** Shared by both lists: adds the keyset condition, newest-first order and the limit. */
+    private fun page(where: MutableList<String>, params: MutableMap<String, Any>, cursor: FeedCursor?): List<Item> {
         cursor?.let {
             // Row comparison: (a, b) < (x, y) means a < x, or a = x and b < y
             where += "(i.created_at, i.id) < (:cursorCreatedAt, :cursorId)"

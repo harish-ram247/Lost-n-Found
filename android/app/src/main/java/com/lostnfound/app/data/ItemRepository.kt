@@ -13,6 +13,8 @@ import javax.inject.Singleton
  */
 interface ItemRepository {
     suspend fun feed(type: ItemType?, cursor: String?, limit: Int = PAGE_SIZE): ItemPage
+    /** Everything the signed-in user reported, including expired and closed items. */
+    suspend fun mine(cursor: String?, limit: Int = PAGE_SIZE): ItemPage
     suspend fun item(id: String): Item
     suspend fun create(request: CreateItemRequest): Item
     suspend fun delete(id: String)
@@ -33,6 +35,8 @@ class ApiItemRepository @Inject constructor(private val api: LostnFoundApi) : It
     override val changes: Flow<Unit> = _changes.asSharedFlow()
 
     override suspend fun feed(type: ItemType?, cursor: String?, limit: Int) = api.feed(type, cursor, limit)
+
+    override suspend fun mine(cursor: String?, limit: Int) = api.myItems(cursor, limit)
 
     override suspend fun item(id: String) = api.item(id)
 

@@ -28,7 +28,7 @@ class FeedViewModelTest {
         val vm = FeedViewModel(repo)
         advanceUntilIdle()
 
-        val s = vm.state.value
+        val s = vm.list.value
         assertEquals(listOf("1", "2"), s.items.map { it.id })
         assertEquals("2", s.nextCursor)
         assertFalse(s.loading)
@@ -41,8 +41,8 @@ class FeedViewModelTest {
         vm.loadMore(); advanceUntilIdle()
         vm.loadMore(); advanceUntilIdle()
 
-        assertEquals(listOf("1", "2", "3", "4", "5"), vm.state.value.items.map { it.id })
-        assertNull(vm.state.value.nextCursor)
+        assertEquals(listOf("1", "2", "3", "4", "5"), vm.list.value.items.map { it.id })
+        assertNull(vm.list.value.nextCursor)
 
         val callsBefore = repo.feedCalls.size
         vm.loadMore(); advanceUntilIdle()
@@ -55,7 +55,7 @@ class FeedViewModelTest {
         advanceUntilIdle()
         vm.setFilter(ItemType.FOUND); advanceUntilIdle()
 
-        assertEquals(listOf("2", "4"), vm.state.value.items.map { it.id })
+        assertEquals(listOf("2", "4"), vm.list.value.items.map { it.id })
         assertEquals(ItemType.FOUND to null, repo.feedCalls.last())
     }
 
@@ -66,9 +66,9 @@ class FeedViewModelTest {
         repo.failNext = IOException("offline")
         vm.refresh(); advanceUntilIdle()
 
-        assertEquals(2, vm.state.value.items.size)
-        assertNotNull(vm.state.value.error)
-        assertFalse(vm.state.value.loading)
+        assertEquals(2, vm.list.value.items.size)
+        assertNotNull(vm.list.value.error)
+        assertFalse(vm.list.value.loading)
     }
 
     @Test
@@ -78,6 +78,6 @@ class FeedViewModelTest {
         repo.all = listOf(item("9")) + repo.all
         repo.changes.emit(Unit); advanceUntilIdle()
 
-        assertEquals("9", vm.state.value.items.first().id)
+        assertEquals("9", vm.list.value.items.first().id)
     }
 }
