@@ -31,3 +31,6 @@ __pycache__/
 *.db
 *.sqlite
 uploads/
+
+# Firebase config for the Android app: not a password, but kept out of the public repo
+google-services.json

@@ -25,6 +25,48 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-03 · Phase 2, slice 1: Android app
+
+**Did:**
+- Firebase project `lostnfound-a1528` with email/password sign-in; campus domain `citchennai.net` set in `.env`.
+- Branch `phase-2/android-slice-1`.
+- Libraries: Hilt, Retrofit + OkHttp + kotlinx.serialization, Firebase Auth, Navigation 3, Material 3.
+- Screens: sign in / create account, verify email, feed (Lost/Found filter, loads more on scroll, pull to refresh), report lost or found, item detail with "delete" for your own reports.
+- Every API call carries the Firebase ID token, added by an OkHttp interceptor.
+- Debug builds talk to `http://localhost:8080` on a real phone, tunnelled to the laptop with `adb reverse tcp:8080 tcp:8080`. Plain HTTP is allowed only to localhost, and only in debug builds.
+- 18 unit tests for the ViewModels and email checks, using a fake repository.
+- CI now runs the Android unit tests, building with a fake `google-services.json` from `android/ci/`.
+- Recorded [0011](decisions/0011-android-app-architecture.md) (app architecture).
+
+**Verified:**
+- `./gradlew testDebugUnitTest assembleDebug` passes: 18 tests.
+- The Google Services plugin accepts the CI placeholder file.
+- Not yet verified: the app on a phone, and a real sign-in against the backend.
+
+**Decided:**
+- Report form asks for a day, not a time. "Today" is sent as the current time; an earlier day as midday local time, which is never in the future.
+- Sign-up requires 8+ character passwords in the app (Firebase's own minimum is 6).
+- The app checks the email domain before contacting Firebase, so wrong-domain accounts aren't created. The server still checks it.
+- No emulator: the laptop has 16 GB RAM, and the emulator plus Docker doesn't fit (it failed to start: Windows couldn't reserve its memory). Manual testing happens on my own phone over USB or wireless debugging. Chose `adb reverse` over the laptop's Wi-Fi IP: Docker only listens on 127.0.0.1, the IP changes between networks, and campus Wi-Fi often blocks devices from reaching each other.
+- Places list not used yet (the table is empty until Phase 1 interviews); the form uses the free-text place note.
+
+**Broke / stuck:**
+- Hilt 2.61 failed with "Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0". It bundles a Kotlin metadata reader older than Kotlin 2.5. Fix: add `kotlin-metadata-jvm` 2.5.0 to `annotationProcessor`. Only that line was needed (tested by removing the others). Remove it when Hilt supports Kotlin 2.5.
+- `FirebaseTooManyRequestsException` is in `com.google.firebase`, not `com.google.firebase.auth`.
+- Emulator out of memory (above), so I dropped it.
+
+**Learned:**
+- An ID token is a snapshot of the user. After email verification the old token still says unverified until it is refreshed.
+- `viewModelScope` runs on `Dispatchers.Main`, which doesn't exist in plain JVM tests; a test rule swaps in a test dispatcher that the test advances by hand.
+- Assisted injection: Hilt supplies the dependencies it knows, and the caller supplies runtime values like an item id.
+- `adb reverse` makes a port on the phone forward to the same port on the computer, over the debugging connection. `10.0.2.2` only works inside the emulator.
+
+**Next:**
+- Run the app on my phone with `adb reverse`, sign up with a campus email and check the whole flow against the local backend.
+- "My items" screen; photo upload with EXIF stripping; expired-item cleanup job; OpenAPI docs.
+
+---
+
 ## 2026-12-03 · Phase 2, slice 1: sign-in and items API (backend)
 
 **Did:**

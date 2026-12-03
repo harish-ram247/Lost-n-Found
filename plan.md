@@ -186,8 +186,8 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 - [x] Database schema with Flyway; Firebase token verification; campus-domain check.
 - [ ] API for items, photos, places and profiles, with validation, ownership checks, pagination and OpenAPI docs. (Done: items, places, profile, validation, ownership, pagination. Left: photos, OpenAPI docs.)
 - [x] Integration tests, including "user A cannot change user B's item".
-- [ ] Android screens: sign-in, feed, item detail, report lost, report found, my items.
-- [ ] Retrofit, Hilt and a Room cache for the feed.
+- [ ] Android screens: sign-in, feed, item detail, report lost, report found, my items. (Done: sign-in with email verification, feed, item detail, report lost/found. Left: my items.)
+- [ ] Retrofit, Hilt and a Room cache for the feed. (Done: Retrofit, Hilt. Left: Room cache.)
 - [ ] Staff role: post items handed in, mark items "at the desk".
 - [ ] FCM set up end to end: register device tokens, send a test notification.
 - [ ] Posts expire after a set time and are actually deleted by a scheduled job.

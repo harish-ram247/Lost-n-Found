@@ -40,12 +40,18 @@ docker compose up --build
 ```bash
 cd backend && ./gradlew build            # needs Docker running (Testcontainers)
 cd ml && pip install -r requirements-dev.txt && pytest
-cd android && ./gradlew assembleDebug
+cd android && ./gradlew testDebugUnitTest assembleDebug
 ```
 
 ## Run the app
 
-Open `android/` in Android Studio and run the `app` configuration on an emulator or phone.
+1. Get `google-services.json` for the Android app from the Firebase console (Project settings, Your apps) and put it at `android/app/google-services.json`. It is git-ignored; CI builds with a fake one from `android/ci/`.
+2. In `.env`, set `FIREBASE_PROJECT_ID` and `ALLOWED_EMAIL_DOMAINS`, then start the backend stack.
+3. On your Android phone, turn on Developer options and USB debugging (or wireless debugging), and connect it.
+4. Tunnel the phone's port 8080 to the laptop (repeat after each reconnect): `adb reverse tcp:8080 tcp:8080`
+5. Install and start the app: `cd android && ./gradlew installDebug`, or run the `app` configuration in Android Studio. Debug builds call `http://localhost:8080`, which the tunnel carries to the backend.
+
+Sign up with an email on the allowed domain, open the verification link, then tap "I've verified my email".
 
 ## Licence
 

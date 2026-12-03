@@ -1,0 +1,20 @@
+{
+  "_comment": "FAKE values so CI can build. Not a real Firebase project. Locally, use the real file from the Firebase console at android/app/google-services.json (git-ignored).",
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "placeholder-for-ci",
+    "storage_bucket": "placeholder-for-ci.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "android_client_info": { "package_name": "com.lostnfound.app" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "placeholder-not-a-real-key" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}

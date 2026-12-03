@@ -1,0 +1,47 @@
+package com.lostnfound.app.data
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import retrofit2.HttpException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Where screens get item data. An interface, so tests can swap in a fake
+ * instead of calling the real server.
+ */
+interface ItemRepository {
+    suspend fun feed(type: ItemType?, cursor: String?, limit: Int = PAGE_SIZE): ItemPage
+    suspend fun item(id: String): Item
+    suspend fun create(request: CreateItemRequest): Item
+    suspend fun delete(id: String)
+
+    /** Emits after an item is created or deleted, so lists can reload. */
+    val changes: Flow<Unit>
+
+    companion object {
+        const val PAGE_SIZE = 20
+    }
+}
+
+/** @Singleton so every screen shares one `changes` stream. */
+@Singleton
+class ApiItemRepository @Inject constructor(private val api: LostnFoundApi) : ItemRepository {
+
+    private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val changes: Flow<Unit> = _changes.asSharedFlow()
+
+    override suspend fun feed(type: ItemType?, cursor: String?, limit: Int) = api.feed(type, cursor, limit)
+
+    override suspend fun item(id: String) = api.item(id)
+
+    override suspend fun create(request: CreateItemRequest): Item =
+        api.create(request).also { _changes.tryEmit(Unit) }
+
+    override suspend fun delete(id: String) {
+        val response = api.delete(id)
+        if (!response.isSuccessful) throw HttpException(response)
+        _changes.tryEmit(Unit)
+    }
+}

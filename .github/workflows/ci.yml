@@ -48,4 +48,6 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew assembleDebug
+      # The real google-services.json is git-ignored; build with a fake one. Unit tests never call Firebase.
+      - run: cp ci/google-services.placeholder.json app/google-services.json
+      - run: ./gradlew testDebugUnitTest assembleDebug

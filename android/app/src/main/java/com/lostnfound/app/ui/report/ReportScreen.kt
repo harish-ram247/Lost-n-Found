@@ -1,0 +1,187 @@
+package com.lostnfound.app.ui.report
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lostnfound.app.data.Category
+import com.lostnfound.app.data.Custody
+import com.lostnfound.app.data.ItemType
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit, onCreated: (String) -> Unit) {
+    val form by vm.form.collectAsStateWithLifecycle()
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(form.createdId) { form.createdId?.let(onCreated) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Report an item") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                ItemType.entries.forEachIndexed { i, type ->
+                    SegmentedButton(
+                        selected = form.type == type,
+                        onClick = { vm.setType(type) },
+                        shape = SegmentedButtonDefaults.itemShape(i, ItemType.entries.size),
+                    ) { Text("I ${if (type == ItemType.LOST) "lost" else "found"} something") }
+                }
+            }
+
+            OutlinedTextField(
+                value = form.title,
+                onValueChange = vm::setTitle,
+                label = { Text("Title") },
+                placeholder = { Text("Black HP laptop charger") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = form.description,
+                onValueChange = vm::setDescription,
+                label = { Text("Description") },
+                supportingText = {
+                    Text(
+                        if (form.type == ItemType.FOUND) "Leave out one detail only the owner would know; ask for it when they claim."
+                        else "Colour, brand, stickers, what was inside.",
+                    )
+                },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Text("Category", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Category.entries.forEach { c ->
+                    FilterChip(selected = form.category == c, onClick = { vm.setCategory(c) }, label = { Text(c.label) })
+                }
+            }
+
+            OutlinedTextField(
+                value = form.placeNote,
+                onValueChange = vm::setPlaceNote,
+                label = { Text(if (form.type == ItemType.LOST) "Where did you lose it?" else "Where did you find it?") },
+                placeholder = { Text("Library, 2nd floor reading room") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("When: " + if (form.date == vm.today) "Today" else form.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
+            }
+
+            if (form.type == ItemType.FOUND) {
+                Text("Where is it now?", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Custody.entries.forEach { c ->
+                        FilterChip(selected = form.custody == c, onClick = { vm.setCustody(c) }, label = { Text(c.label) })
+                    }
+                }
+            }
+
+            form.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
+            Button(onClick = vm::submit, enabled = !form.submitting, modifier = Modifier.fillMaxWidth()) {
+                if (form.submitting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                else Text("Post")
+            }
+        }
+    }
+
+    if (pickingDate) {
+        DateDialog(
+            initial = form.date,
+            today = vm.today,
+            onPick = { vm.setDate(it); pickingDate = false },
+            onDismiss = { pickingDate = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateDialog(initial: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    // The Material date picker works in UTC milliseconds at midnight of each day.
+    fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val earliest = today.minusDays(ReportViewModel.MAX_DAYS_BACK)
+    val selectable = remember(today) {
+        object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) =
+                utcTimeMillis in earliest.millis()..today.millis()
+        }
+    }
+    val state = rememberDatePickerState(initialSelectedDateMillis = initial.millis(), selectableDates = selectable)
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    ?: onDismiss()
+            }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    ) { DatePicker(state) }
+}

@@ -16,6 +16,7 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0008](0008-data-access-jdbcclient.md) | Hand-written SQL with JdbcClient, not JPA | Accepted | 2026-12-03 |
 | [0009](0009-verify-firebase-tokens-in-spring-security.md) | Verify Firebase sign-in tokens with Spring Security's JWT support | Accepted | 2026-12-03 |
 | [0010](0010-api-and-schema-conventions.md) | API and database conventions | Accepted | 2026-12-03 |
+| [0011](0011-android-app-architecture.md) | Android app architecture: one Activity, MVVM, Hilt, Navigation 3 | Accepted | 2026-12-03 |
 
 ## Rules
 
