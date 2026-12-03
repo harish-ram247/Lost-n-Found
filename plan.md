@@ -158,12 +158,12 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 
 ### Phase 0: Setup (weeks 1–2)
 
-- [ ] New repository with `android/`, `backend/`, `ml/` folders, `.gitignore`, README and licence.
-- [ ] Empty Android app, Spring Boot app and FastAPI app that each start.
-- [ ] Docker Compose runs PostgreSQL (with pgvector), the backend and the ML service.
-- [ ] GitHub Actions builds and tests all three.
+- [x] New repository with `android/`, `backend/`, `ml/` folders, `.gitignore`, README and licence.
+- [x] Empty Android app, Spring Boot app and FastAPI app that each start. (Android app built, not yet run on a device.)
+- [x] Docker Compose runs PostgreSQL (with pgvector), the backend and the ML service.
+- [x] GitHub Actions builds and tests all three.
 - [ ] Branch and pull-request workflow set up.
-- [ ] `docs/` folder (dev log, decision records, phase reviews) committed with the code.
+- [x] `docs/` folder (dev log, decision records, phase reviews) committed with the code.
 
 **Done when:** a fresh clone runs with one command and CI is green.
 **Learn:** project structure, Docker, CI.

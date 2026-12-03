@@ -14,5 +14,7 @@ The owner wants a full record of how the project was built, to learn from at eac
 
 ## Don't
 
+- Don't add `Co-Authored-By: Claude` (or any Claude or AI attribution) to commit messages or pull request descriptions. Commits are authored by the owner only.
+
 - Don't use or copy code from the earlier course-project repository (`sathyanarayanan-snoed/LostnFound`). This is a new project.
 - Don't commit secrets, `.env` files, database files or uploads.

@@ -41,7 +41,8 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 - ML test passes.
 - Android debug APK builds.
 - `docker compose up --build`: API health `UP`, ML health `ok`, database has pgvector 0.8.7 and Flyway migration V1 applied.
-- Not yet verified: CI on GitHub (no remote repository yet), and the app on a phone or emulator.
+- Pushed to GitHub (`harish-ram247/Lost-n-Found`). First CI run passed: backend, ml and android jobs all green.
+- Not yet verified: the app on a phone or emulator.
 
 **Decided:**
 - JDK 21 everywhere, PostgreSQL 18 rather than 19 (hosting support), minSdk 26. Reasons in 0007.
@@ -61,9 +62,12 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 - Added the MIT licence: anyone may reuse the code if they keep the copyright notice. Common for portfolio projects.
 
+- GitHub had created the repository with its own MIT `LICENSE` commit, identical to mine. Put my commit on top of it (rebase) instead of force-pushing over it.
+
 **Next:**
-- Create the GitHub repository, push, and check CI.
+- Protect `main` on GitHub so changes go through pull requests with passing CI.
 - Run the app once on an emulator or phone.
+- Phase 1: student and security-desk interviews.
 
 ## 2026-12-03 · Planning
 
