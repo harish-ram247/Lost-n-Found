@@ -31,6 +31,8 @@ services:
       DB_USER: lostnfound
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       ML_BASE_URL: http://ml:8000
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

@@ -162,7 +162,7 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 - [x] Empty Android app, Spring Boot app and FastAPI app that each start. (Android app built, not yet run on a device.)
 - [x] Docker Compose runs PostgreSQL (with pgvector), the backend and the ML service.
 - [x] GitHub Actions builds and tests all three.
-- [ ] Branch and pull-request workflow set up.
+- [ ] Branch and pull-request workflow set up. (Deferred: not needed while working solo; feature branches in use.)
 - [x] `docs/` folder (dev log, decision records, phase reviews) committed with the code.
 
 **Done when:** a fresh clone runs with one command and CI is green.
@@ -183,9 +183,9 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 
 ### Phase 2: Core app and backend (weeks 3–9)
 
-- [ ] Database schema with Flyway; Firebase token verification; campus-domain check.
-- [ ] API for items, photos, places and profiles, with validation, ownership checks, pagination and OpenAPI docs.
-- [ ] Integration tests, including "user A cannot change user B's item".
+- [x] Database schema with Flyway; Firebase token verification; campus-domain check.
+- [ ] API for items, photos, places and profiles, with validation, ownership checks, pagination and OpenAPI docs. (Done: items, places, profile, validation, ownership, pagination. Left: photos, OpenAPI docs.)
+- [x] Integration tests, including "user A cannot change user B's item".
 - [ ] Android screens: sign-in, feed, item detail, report lost, report found, my items.
 - [ ] Retrofit, Hilt and a Room cache for the feed.
 - [ ] Staff role: post items handed in, mark items "at the desk".

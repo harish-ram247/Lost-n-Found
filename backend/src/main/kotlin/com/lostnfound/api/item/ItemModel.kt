@@ -1,0 +1,92 @@
+package com.lostnfound.api.item
+
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
+import java.time.Instant
+import java.util.UUID
+
+enum class ItemType { LOST, FOUND }
+
+enum class Category { ELECTRONICS, ID_CARD, WALLET, KEYS, BAG, CLOTHING, BOTTLE, BOOKS, JEWELLERY, OTHER }
+
+/** Who is holding a found item. */
+enum class Custody { WITH_FINDER, AT_DESK }
+
+enum class ItemStatus { OPEN, CLAIMED, RETURNED, CLOSED }
+
+/** A row of the `items` table, with the place name joined in. */
+data class Item(
+    val id: UUID,
+    val type: ItemType,
+    val reporterId: UUID,
+    val title: String,
+    val description: String,
+    val category: Category,
+    val attributes: Map<String, String>,
+    val placeId: UUID?,
+    val placeName: String?,
+    val placeNote: String?,
+    val eventTime: Instant,
+    val custody: Custody?,
+    val status: ItemStatus,
+    val createdAt: Instant,
+    val expiresAt: Instant,
+)
+
+/** What the app sends to report a lost or found item. Field rules are checked by @Valid. */
+data class CreateItemRequest(
+    val type: ItemType,
+    @NotBlank @Size(min = 3, max = 80) val title: String,
+    @NotBlank @Size(max = 1000) val description: String,
+    val category: Category,
+    val attributes: Map<String, String> = emptyMap(),
+    val placeId: UUID? = null,
+    @Size(max = 200) val placeNote: String? = null,
+    /** When the item was lost or found. */
+    val eventTime: Instant,
+    /** Required for FOUND items, must be absent for LOST items. */
+    val custody: Custody? = null,
+)
+
+data class PlaceRef(val id: UUID, val name: String)
+
+/**
+ * What the API returns for an item. The reporter's identity and contact details are
+ * deliberately left out: they are only shared after a claim is accepted (Phase 3).
+ */
+data class ItemResponse(
+    val id: UUID,
+    val type: ItemType,
+    val title: String,
+    val description: String,
+    val category: Category,
+    val attributes: Map<String, String>,
+    val place: PlaceRef?,
+    val placeNote: String?,
+    val eventTime: Instant,
+    val custody: Custody?,
+    val status: ItemStatus,
+    val createdAt: Instant,
+    val expiresAt: Instant,
+    /** True when the signed-in user reported this item. */
+    val mine: Boolean,
+)
+
+data class ItemPage(val items: List<ItemResponse>, val nextCursor: String?)
+
+fun Item.toResponse(viewerId: UUID) = ItemResponse(
+    id = id,
+    type = type,
+    title = title,
+    description = description,
+    category = category,
+    attributes = attributes,
+    place = if (placeId != null && placeName != null) PlaceRef(placeId, placeName) else null,
+    placeNote = placeNote,
+    eventTime = eventTime,
+    custody = custody,
+    status = status,
+    createdAt = createdAt,
+    expiresAt = expiresAt,
+    mine = reporterId == viewerId,
+)

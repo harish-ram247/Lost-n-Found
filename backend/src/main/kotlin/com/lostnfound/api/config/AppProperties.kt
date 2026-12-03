@@ -1,0 +1,20 @@
+package com.lostnfound.api.config
+
+import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("app.auth")
+data class AuthProperties(
+    /** Firebase project ID. Tokens must be issued for this project. */
+    val firebaseProjectId: String = "",
+    /** Google's public keys for Firebase ID tokens. */
+    val jwkSetUri: String =
+        "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
+    /** Only these email domains may use the app, e.g. ["citchennai.net"]. */
+    val allowedEmailDomains: List<String> = emptyList(),
+)
+
+@ConfigurationProperties("app.items")
+data class ItemProperties(
+    /** Days an item stays open before it expires. */
+    val lifetimeDays: Long = 30,
+)

@@ -25,6 +25,39 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-03 · Phase 2, slice 1: sign-in and items API (backend)
+
+**Did:**
+- Branch `phase-2/items-api`.
+- Migration V2: `users`, `places`, `items` tables with constraints and a partial index for the feed.
+- Firebase token verification with Spring Security, plus server-side checks for verified email and campus domain. Users are created on first sign-in.
+- Endpoints: `GET /api/me`, `GET /api/places`, `POST /api/items`, `GET /api/items` (feed with filters and pages), `GET /api/items/{id}`, `DELETE /api/items/{id}`.
+- Errors returned as standard "problem details" JSON.
+- Recorded [0008](decisions/0008-data-access-jdbcclient.md) (JdbcClient, not JPA), [0009](decisions/0009-verify-firebase-tokens-in-spring-security.md) (token verification), [0010](decisions/0010-api-and-schema-conventions.md) (UUIDs, keyset pagination, constraints, error format).
+
+**Verified:**
+- 16 backend tests pass: 11 API tests against real PostgreSQL (sign-in rules, validation, ownership, feed paging and filters), 4 token-rule tests, 1 migration test.
+- Docker stack: migration V2 applied; health `UP`; requests without a token or with a fake token get 401.
+- Not yet verified: a real Firebase sign-in (no Firebase project yet).
+
+**Decided:**
+- Left branch protection for later: not needed while solo.
+- Items expire after 30 days; the feed hides expired items. Event time can't be in the future or more than 90 days ago.
+- Places table starts empty; the real list comes from Phase 1 interviews. Items can use a free-text place note meanwhile.
+
+**Broke / stuck:**
+- Spring Security 7 marks a token's subject as nullable, so Kotlin refused to compile `token.subject` as a `String`. Handled it explicitly.
+
+**Learned:**
+- A JWT is checked locally with the issuer's public keys; the server doesn't call Firebase per request. Issuer and audience stop tokens from other projects being accepted.
+- Keyset pagination compares `(created_at, id)` with the last row seen. PostgreSQL can compare two-column rows directly.
+- The PostgreSQL driver accepts `OffsetDateTime` but not `Instant` for `timestamptz` parameters.
+
+**Next:**
+- Create a Firebase project (needed for real sign-in); set `FIREBASE_PROJECT_ID` and `ALLOWED_EMAIL_DOMAINS` in `.env`.
+- Android: sign-in screen, feed, report lost/found, connected to this API.
+- Backend: photo upload with EXIF stripping, expired-item cleanup job, OpenAPI docs.
+
 ## 2026-12-03 · Phase 0
 
 **Did:**

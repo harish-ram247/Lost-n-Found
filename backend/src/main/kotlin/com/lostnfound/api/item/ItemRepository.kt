@@ -1,0 +1,121 @@
+package com.lostnfound.api.item
+
+import org.springframework.jdbc.core.RowMapper
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Repository
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.readValue
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.util.UUID
+
+/** Position in the feed: the last item seen. The next page starts strictly after it. */
+data class FeedCursor(val createdAt: Instant, val id: UUID)
+
+data class FeedFilter(val type: ItemType?, val category: Category?)
+
+/**
+ * All SQL for items is written by hand with JdbcClient (decision 0008), so every
+ * query the app runs is visible here.
+ */
+@Repository
+class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper) {
+
+    private val select = """
+        SELECT i.id, i.type, i.reporter_id, i.title, i.description, i.category, i.attributes::text AS attributes,
+               i.place_id, p.name AS place_name, i.place_note, i.event_time, i.custody, i.status,
+               i.created_at, i.expires_at
+        FROM items i
+        LEFT JOIN places p ON p.id = i.place_id
+    """.trimIndent()
+
+    private val mapper = RowMapper { rs, _ ->
+        Item(
+            id = rs.getObject("id", UUID::class.java),
+            type = ItemType.valueOf(rs.getString("type")),
+            reporterId = rs.getObject("reporter_id", UUID::class.java),
+            title = rs.getString("title"),
+            description = rs.getString("description"),
+            category = Category.valueOf(rs.getString("category")),
+            attributes = json.readValue<Map<String, String>>(rs.getString("attributes")),
+            placeId = rs.getObject("place_id", UUID::class.java),
+            placeName = rs.getString("place_name"),
+            placeNote = rs.getString("place_note"),
+            eventTime = rs.getObject("event_time", OffsetDateTime::class.java).toInstant(),
+            custody = rs.getString("custody")?.let(Custody::valueOf),
+            status = ItemStatus.valueOf(rs.getString("status")),
+            createdAt = rs.getObject("created_at", OffsetDateTime::class.java).toInstant(),
+            expiresAt = rs.getObject("expires_at", OffsetDateTime::class.java).toInstant(),
+        )
+    }
+
+    fun insert(reporterId: UUID, req: CreateItemRequest, now: Instant, expiresAt: Instant): UUID =
+        jdbc.sql(
+            """
+            INSERT INTO items (type, reporter_id, title, description, category, attributes,
+                               place_id, place_note, event_time, custody, created_at, expires_at)
+            VALUES (:type, :reporterId, :title, :description, :category, CAST(:attributes AS jsonb),
+                    :placeId, :placeNote, :eventTime, :custody, :createdAt, :expiresAt)
+            RETURNING id
+            """,
+        )
+            .param("type", req.type.name)
+            .param("reporterId", reporterId)
+            .param("title", req.title.trim())
+            .param("description", req.description.trim())
+            .param("category", req.category.name)
+            .param("attributes", json.writeValueAsString(req.attributes))
+            .param("placeId", req.placeId)
+            .param("placeNote", req.placeNote?.trim()?.ifEmpty { null })
+            .param("eventTime", req.eventTime.toUtc())
+            .param("custody", req.custody?.name)
+            .param("createdAt", now.toUtc())
+            .param("expiresAt", expiresAt.toUtc())
+            .query(UUID::class.java)
+            .single()
+
+    fun findById(id: UUID): Item? =
+        jdbc.sql("$select WHERE i.id = :id")
+            .param("id", id)
+            .query(mapper)
+            .optional()
+            .orElse(null)
+
+    /**
+     * Open, unexpired items, newest first, using keyset pagination: instead of
+     * "skip 40 rows" (OFFSET), ask for rows that come after the last one seen.
+     * It stays fast on deep pages and never repeats or skips items when new ones arrive.
+     */
+    fun findFeed(filter: FeedFilter, cursor: FeedCursor?, limit: Int, now: Instant): List<Item> {
+        val where = mutableListOf("i.status = 'OPEN'", "i.expires_at > :now")
+        val params = mutableMapOf<String, Any>("now" to now.toUtc(), "limit" to limit)
+
+        filter.type?.let { where += "i.type = :type"; params["type"] = it.name }
+        filter.category?.let { where += "i.category = :category"; params["category"] = it.name }
+        cursor?.let {
+            // Row comparison: (a, b) < (x, y) means a < x, or a = x and b < y
+            where += "(i.created_at, i.id) < (:cursorCreatedAt, :cursorId)"
+            params["cursorCreatedAt"] = it.createdAt.toUtc()
+            params["cursorId"] = it.id
+        }
+
+        return jdbc.sql(
+            """
+            $select
+            WHERE ${where.joinToString(" AND ")}
+            ORDER BY i.created_at DESC, i.id DESC
+            LIMIT :limit
+            """,
+        )
+            .params(params)
+            .query(mapper)
+            .list()
+    }
+
+    fun delete(id: UUID): Boolean =
+        jdbc.sql("DELETE FROM items WHERE id = :id").param("id", id).update() == 1
+
+    // The PostgreSQL driver accepts OffsetDateTime for timestamptz, but not Instant.
+    private fun Instant.toUtc(): OffsetDateTime = atOffset(ZoneOffset.UTC)
+}

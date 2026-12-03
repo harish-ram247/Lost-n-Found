@@ -7,6 +7,21 @@ spring:
     username: ${DB_USER:lostnfound}
     password: ${DB_PASSWORD:}
 
+  mvc:
+    # Errors use the standard JSON "problem details" format (RFC 9457)
+    problemdetails:
+      enabled: true
+
+app:
+  auth:
+    # Firebase project that issues sign-in tokens. Empty means every token is rejected.
+    firebase-project-id: ${FIREBASE_PROJECT_ID:}
+    # Comma-separated campus email domains allowed to use the app, e.g. citchennai.net
+    allowed-email-domains: ${ALLOWED_EMAIL_DOMAINS:}
+  items:
+    # How long a report stays in the feed
+    lifetime-days: 30
+
 management:
   endpoints:
     web:
