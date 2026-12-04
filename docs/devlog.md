@@ -25,6 +25,65 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-04 · Phase 2: photos
+
+**Did:**
+- Branch `phase-2/photos`.
+- Recorded [0012](decisions/0012-photo-processing-and-privacy.md) (shrink on the phone, re-encode on the server) and [0013](decisions/0013-photo-storage-and-access.md) (local disk behind an interface, served only to signed-in users).
+- Backend: migration V3 `item_photos`; `PhotoProcessor` (checks the image size from the header, decodes, writes new 1600 px and 320 px JPEGs); `LocalDiskPhotoStorage`; endpoints to upload (`POST /api/items/{id}/photos`), view (`GET /api/photos/{id}?size=thumb|large`) and delete (`DELETE /api/photos/{id}`). Items now list their photos, loaded for a whole page in one query. Deleting an item deletes its photo files after the transaction commits.
+- Docker: a `photos` volume for the API.
+- Android: photo picker (no storage permission), shrink and rotate upright on the phone, upload after posting, thumbnails in the feed and My items, photos on the detail page with add and remove for your own items. Coil loads images through our OkHttp client, so photo requests carry the sign-in token.
+
+**Verified:**
+- Backend: 35 tests pass. New: EXIF and location removed, sizes, PNG to JPEG, non-images and a 900-megapixel "bomb" rejected, path escape refused, three-photo limit with slot reuse, permissions, files deleted with their item.
+- Android: 29 unit tests pass, including upload limits, partial failure and removal.
+- Docker: migration V3 applied; photo folder writable by the app user.
+- On my phone: picked a photo, posted, saw the thumbnail in the feed and the photo upright on the detail page. The stored files (59 KB large, 12 KB thumbnail) have only a basic JPEG header: no EXIF, no GPS. Database rows and files matched, with no leftover files.
+
+**Decided:**
+- If a photo fails after the item is posted, the item stays and the app says how many failed; photos can be added from the item's page. Undoing the post would lose what the user typed.
+- The three-photo limit is enforced by a unique `(item_id, position)` constraint, not only by code, so simultaneous uploads can't exceed it.
+- The form warns: "Don't show ID numbers, names or faces." Re-encoding removes metadata, not what's in the picture.
+
+**Broke / stuck:**
+- In Spring 7 the multipart test request builder isn't a subclass of the normal one, so the sign-in test helper had to be generic over both.
+- Java's JPEG decoder accepts a file cut off part-way and fills the rest with grey. Harmless here (only pixels are kept), so the test now checks a file cut off inside its header instead.
+- `Modifier.weight` lives in Row's scope; importing it directly fails.
+
+**Learned:**
+- Re-encoding from pixels removes every kind of metadata at once; deleting tags one by one can miss some.
+- Read an image's size from its header before decoding: a 100-byte file can claim to be 900 megapixels.
+- Deciding the file type from its content (magic bytes), not its name or the Content-Type header.
+- `TransactionSynchronization.afterCommit` runs code only once the database change is final.
+- `BitmapFactory`'s `inSampleSize` decodes a big photo at 1/2, 1/4… scale, saving most of the memory.
+
+**Next:**
+- Expired-item cleanup job (must delete photo files too), staff role, FCM, OpenAPI docs.
+
+---
+
+## 2026-12-04 · Phase 2: first run on a real phone
+
+**Did:**
+- Ran the app on my own phone over USB debugging, with `adb reverse tcp:8080 tcp:8080` and the backend in Docker.
+- Checked by hand: sign up with a campus email, verify, see the feed, report a lost and a found item, see them in My items, delete one, and the app refusing a gmail address.
+
+**Verified:**
+- All of the above worked. The API log showed no errors, and the server created my user on the first call. So a real Firebase token passed the server's checks: signature, project, verified email and campus domain.
+
+**Broke / stuck:**
+- My mistakes in setup, not bugs: Docker Desktop wasn't running, `adb` wasn't on PATH (it lives in the SDK's `platform-tools` folder), and no phone was connected yet.
+
+**Learned:**
+- `adb reverse` works over USB and over wireless debugging; on campus Wi-Fi, the phone's hotspot avoids blocked device-to-device traffic.
+- The API doesn't log each request, so the database was the quickest way to confirm what the phone did.
+
+**Next:**
+- Phase 2 "done when" needs two phones posting and browsing each other's items; try with a friend's phone.
+- Photo upload with EXIF stripping.
+
+---
+
 ## 2026-12-03 · Phase 2: "My items" screen
 
 **Did:**

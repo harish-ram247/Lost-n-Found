@@ -3,6 +3,9 @@ package com.lostnfound.app.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,6 +21,9 @@ interface ItemRepository {
     suspend fun item(id: String): Item
     suspend fun create(request: CreateItemRequest): Item
     suspend fun delete(id: String)
+    /** [jpeg] is already shrunk on the phone; the server re-encodes it anyway. */
+    suspend fun addPhoto(itemId: String, jpeg: ByteArray): PhotoRef
+    suspend fun deletePhoto(photoId: String)
 
     /** Emits after an item is created or deleted, so lists can reload. */
     val changes: Flow<Unit>
@@ -45,6 +51,17 @@ class ApiItemRepository @Inject constructor(private val api: LostnFoundApi) : It
 
     override suspend fun delete(id: String) {
         val response = api.delete(id)
+        if (!response.isSuccessful) throw HttpException(response)
+        _changes.tryEmit(Unit)
+    }
+
+    override suspend fun addPhoto(itemId: String, jpeg: ByteArray): PhotoRef {
+        val part = MultipartBody.Part.createFormData("photo", "photo.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+        return api.uploadPhoto(itemId, part).also { _changes.tryEmit(Unit) }
+    }
+
+    override suspend fun deletePhoto(photoId: String) {
+        val response = api.deletePhoto(photoId)
         if (!response.isSuccessful) throw HttpException(response)
         _changes.tryEmit(Unit)
     }

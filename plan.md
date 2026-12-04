@@ -115,7 +115,7 @@ Pin exact versions when Phase 0 starts and check each project's current document
 | `match_suggestions` | lost_item_id, found_item_id, score, model_name, tier (STRONG/POSSIBLE), alerted_at, feedback (NOT_MINE) |
 | `places` | id, name, building, latitude, longitude |
 | `items` | id, type (LOST/FOUND), reporter_id, title, description, category, attributes (JSONB), place_id, event_time, custody (WITH_FINDER/AT_DESK), status, expires_at |
-| `item_photos` | id, item_id, storage_key |
+| `item_photos` | id, item_id, position (0–2), width, height; files named by id ([0013](docs/decisions/0013-photo-storage-and-access.md)) |
 | `item_embeddings` | item_id, model_name, embedding |
 | `verification_questions` | item_id, question |
 | `claims` | id, item_id, claimant_id, answer, status, decided_at |
@@ -184,7 +184,7 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 ### Phase 2: Core app and backend (weeks 3–9)
 
 - [x] Database schema with Flyway; Firebase token verification; campus-domain check.
-- [ ] API for items, photos, places and profiles, with validation, ownership checks, pagination and OpenAPI docs. (Done: items, places, profile, validation, ownership, pagination. Left: photos, OpenAPI docs.)
+- [ ] API for items, photos, places and profiles, with validation, ownership checks, pagination and OpenAPI docs. (Done: items, photos, places, profile, validation, ownership, pagination. Left: OpenAPI docs.)
 - [x] Integration tests, including "user A cannot change user B's item".
 - [x] Android screens: sign-in, feed, item detail, report lost, report found, my items.
 - [ ] Retrofit, Hilt and a Room cache for the feed. (Done: Retrofit, Hilt. Left: Room cache.)

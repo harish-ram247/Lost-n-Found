@@ -7,6 +7,8 @@ import com.lostnfound.app.data.CreateItemRequest
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.data.MAX_PHOTOS
+import com.lostnfound.app.data.PhotoUploader
 import com.lostnfound.app.data.userMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -30,17 +32,24 @@ data class ReportForm(
     /** The day it was lost or found, in the phone's time zone. */
     val date: LocalDate,
     val custody: Custody? = null,
+    /** Picked photos (content:// addresses), uploaded after the item is created. */
+    val photos: List<String> = emptyList(),
     val submitting: Boolean = false,
+    /** What the Post button says while working, e.g. "Uploading photo 2 of 3". */
+    val progress: String? = null,
     /** Shown under the form after a failed submit. */
     val error: String? = null,
     /** Set when the server accepted the report; the screen then closes. */
     val createdId: String? = null,
+    /** Photos that failed to upload; the item was still posted, and photos can be added from its page. */
+    val failedPhotos: Int = 0,
 )
 
 @HiltViewModel
 class ReportViewModel @Inject constructor(
     private val repo: ItemRepository,
     private val clock: Clock,
+    private val uploader: PhotoUploader,
 ) : ViewModel() {
 
     private val _form = MutableStateFlow(ReportForm(date = LocalDate.now(clock)))
@@ -60,6 +69,12 @@ class ReportViewModel @Inject constructor(
     fun setDate(v: LocalDate) = _form.update { it.copy(date = v, error = null) }
     fun setCustody(v: Custody) = _form.update { it.copy(custody = v, error = null) }
 
+    fun addPhotos(uris: List<String>) = _form.update {
+        it.copy(photos = (it.photos + uris).distinct().take(MAX_PHOTOS), error = null)
+    }
+
+    fun removePhoto(uri: String) = _form.update { it.copy(photos = it.photos - uri) }
+
     fun submit() {
         val f = _form.value
         if (f.submitting) return
@@ -67,7 +82,7 @@ class ReportViewModel @Inject constructor(
             _form.update { it.copy(error = problem) }
             return
         }
-        _form.update { it.copy(submitting = true, error = null) }
+        _form.update { it.copy(submitting = true, error = null, progress = "Posting…") }
         viewModelScope.launch {
             try {
                 val created = repo.create(
@@ -81,11 +96,15 @@ class ReportViewModel @Inject constructor(
                         custody = if (f.type == ItemType.FOUND) f.custody else null,
                     ),
                 )
-                _form.update { it.copy(submitting = false, createdId = created.id) }
+                // The item exists now. Photo failures don't undo it; they're reported instead.
+                val failed = uploader.upload(created.id, f.photos) { done ->
+                    _form.update { it.copy(progress = "Uploading photo ${done + 1} of ${f.photos.size}…") }
+                }
+                _form.update { it.copy(submitting = false, progress = null, failedPhotos = failed, createdId = created.id) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _form.update { it.copy(submitting = false, error = e.userMessage()) }
+                _form.update { it.copy(submitting = false, progress = null, error = e.userMessage()) }
             }
         }
     }

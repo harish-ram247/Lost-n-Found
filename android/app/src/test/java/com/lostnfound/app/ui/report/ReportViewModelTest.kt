@@ -5,6 +5,7 @@ import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.testing.FakeItemRepository
 import com.lostnfound.app.testing.MainDispatcherRule
+import com.lostnfound.app.testing.uploader
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -26,7 +27,7 @@ class ReportViewModelTest {
     /** 3 Dec 2026, 15:30 in India. A fixed clock makes "today" and "now" predictable. */
     private val clock = Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), zone)
     private val repo = FakeItemRepository()
-    private val vm = ReportViewModel(repo, clock)
+    private val vm = ReportViewModel(repo, clock, uploader(repo))
 
     private fun fillValidLostForm() {
         vm.setTitle("Blue water bottle")
@@ -99,5 +100,41 @@ class ReportViewModelTest {
     fun `long text is cut to the server's limits`() {
         vm.setTitle("x".repeat(200))
         assertEquals(ReportViewModel.MAX_TITLE, vm.form.value.title.length)
+    }
+
+    @Test
+    fun `uploads picked photos to the new item, at most three`() = runTest(main.dispatcher) {
+        fillValidLostForm()
+        vm.addPhotos(listOf("content://a", "content://b"))
+        vm.addPhotos(listOf("content://b", "content://c", "content://d")) // duplicate and a fourth
+        assertEquals(listOf("content://a", "content://b", "content://c"), vm.form.value.photos)
+
+        vm.submit(); advanceUntilIdle()
+
+        assertEquals(listOf("new-1", "new-1", "new-1"), repo.uploads.map { it.first })
+        assertEquals(listOf("content://a", "content://b", "content://c"), repo.uploads.map { String(it.second) })
+        assertEquals(0, vm.form.value.failedPhotos)
+    }
+
+    @Test
+    fun `a failed photo still posts the item and reports the failure`() = runTest(main.dispatcher) {
+        fillValidLostForm()
+        vm.addPhotos(listOf("content://ok", "content://bad"))
+        repo.failUploadsOf += "content://bad"
+
+        vm.submit(); advanceUntilIdle()
+
+        assertEquals("new-1", vm.form.value.createdId)
+        assertEquals(1, vm.form.value.failedPhotos)
+        assertEquals(1, repo.uploads.size)
+    }
+
+    @Test
+    fun `a removed photo isn't uploaded`() = runTest(main.dispatcher) {
+        fillValidLostForm()
+        vm.addPhotos(listOf("content://a", "content://b"))
+        vm.removePhoto("content://a")
+        vm.submit(); advanceUntilIdle()
+        assertEquals(listOf("content://b"), repo.uploads.map { String(it.second) })
     }
 }

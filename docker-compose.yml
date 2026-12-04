@@ -33,6 +33,10 @@ services:
       ML_BASE_URL: http://ml:8000
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
       ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      PHOTOS_DIR: /data/photos
+    volumes:
+      # Uploaded photos. Back this up together with db-data.
+      - photos:/data/photos
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -43,3 +47,4 @@ services:
 
 volumes:
   db-data:
+  photos:

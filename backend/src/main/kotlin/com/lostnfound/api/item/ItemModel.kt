@@ -2,6 +2,9 @@ package com.lostnfound.api.item
 
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
+import com.lostnfound.api.photo.Photo
+import com.lostnfound.api.photo.PhotoResponse
+import com.lostnfound.api.photo.toResponse
 import java.time.Instant
 import java.util.UUID
 
@@ -70,11 +73,13 @@ data class ItemResponse(
     val expiresAt: Instant,
     /** True when the signed-in user reported this item. */
     val mine: Boolean,
+    /** In display order. Fetch each with GET /api/photos/{id}. */
+    val photos: List<PhotoResponse>,
 )
 
 data class ItemPage(val items: List<ItemResponse>, val nextCursor: String?)
 
-fun Item.toResponse(viewerId: UUID) = ItemResponse(
+fun Item.toResponse(viewerId: UUID, photos: List<Photo> = emptyList()) = ItemResponse(
     id = id,
     type = type,
     title = title,
@@ -89,4 +94,5 @@ fun Item.toResponse(viewerId: UUID) = ItemResponse(
     createdAt = createdAt,
     expiresAt = expiresAt,
     mine = reporterId == viewerId,
+    photos = photos.map { it.toResponse() },
 )

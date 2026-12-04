@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AssistChip
@@ -23,8 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.lostnfound.app.data.Item
 import com.lostnfound.app.ui.formatDate
 import java.time.Instant
@@ -92,7 +97,17 @@ fun Item.statusLabel(now: Instant = Instant.now()): String? = when {
 @Composable
 private fun ItemCard(item: Item, showStatus: Boolean, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        item.photos.firstOrNull()?.let { photo ->
+            // The 320 px thumbnail, not the full photo: a page of 20 cards stays light on mobile data
+            AsyncImage(
+                model = photo.url(thumb = true),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)),
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 AssistChip(onClick = onClick, label = { Text(item.type.label) })
                 Text(item.category.label, style = MaterialTheme.typography.labelLarge)
@@ -113,6 +128,7 @@ private fun ItemCard(item: Item, showStatus: Boolean, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+      }
     }
 }
 

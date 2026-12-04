@@ -33,12 +33,12 @@ class ItemController(private val service: ItemService) {
         @RequestParam(defaultValue = "20") limit: Int,
     ): ItemPage {
         val (items, next) = service.feed(FeedFilter(type, category), cursor, limit)
-        return ItemPage(items.map { it.toResponse(user.id) }, next)
+        return ItemPage(service.responses(items, user.id), next)
     }
 
     @GetMapping("/{id}")
     fun get(user: AppUser, @PathVariable id: UUID): ItemResponse =
-        service.get(id).toResponse(user.id)
+        service.responses(listOf(service.get(id)), user.id).single()
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

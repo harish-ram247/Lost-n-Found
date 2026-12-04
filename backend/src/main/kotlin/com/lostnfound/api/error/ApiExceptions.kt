@@ -11,6 +11,7 @@ open class ApiException(val status: HttpStatus, message: String) : RuntimeExcept
 class BadRequestException(message: String) : ApiException(HttpStatus.BAD_REQUEST, message)
 class ForbiddenException(message: String) : ApiException(HttpStatus.FORBIDDEN, message)
 class NotFoundException(message: String) : ApiException(HttpStatus.NOT_FOUND, message)
+class ConflictException(message: String) : ApiException(HttpStatus.CONFLICT, message)
 
 /** Turns ApiExceptions into RFC 9457 problem-details JSON. */
 @RestControllerAdvice

@@ -7,6 +7,12 @@ spring:
     username: ${DB_USER:lostnfound}
     password: ${DB_PASSWORD:}
 
+  servlet:
+    multipart:
+      # Phones send ~300 KB after shrinking; 10 MB leaves room for direct uploads (decision 0012)
+      max-file-size: 10MB
+      max-request-size: 11MB
+
   mvc:
     # Errors use the standard JSON "problem details" format (RFC 9457)
     problemdetails:
@@ -21,6 +27,9 @@ app:
   items:
     # How long a report stays in the feed
     lifetime-days: 30
+  photos:
+    # Folder for photo files. In Docker this is a volume (docker-compose.yml).
+    dir: ${PHOTOS_DIR:data/photos}
 
 management:
   endpoints:

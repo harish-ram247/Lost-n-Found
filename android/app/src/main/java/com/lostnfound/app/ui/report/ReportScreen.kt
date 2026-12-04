@@ -41,11 +41,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lostnfound.app.data.Category
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.data.MAX_PHOTOS
+import com.lostnfound.app.ui.common.PhotoRow
+import com.lostnfound.app.ui.common.PhotoTile
+import com.lostnfound.app.ui.common.rememberPhotoPicker
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -58,7 +63,19 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit, onCreated: (String) ->
     val form by vm.form.collectAsStateWithLifecycle()
     var pickingDate by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(form.createdId) { form.createdId?.let(onCreated) }
+    val context = LocalContext.current
+    val pickPhotos = rememberPhotoPicker(vm::addPhotos)
+    LaunchedEffect(form.createdId) {
+        val id = form.createdId ?: return@LaunchedEffect
+        if (form.failedPhotos > 0) {
+            android.widget.Toast.makeText(
+                context,
+                "Posted, but ${form.failedPhotos} photo(s) didn't upload. You can add them from the item's page.",
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
+        onCreated(id)
+    }
 
     Scaffold(
         topBar = {
@@ -113,6 +130,20 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit, onCreated: (String) ->
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            Text("Photos (optional, up to $MAX_PHOTOS)", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Location data is removed before upload. Don't show ID numbers, names or faces.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PhotoRow(
+                photos = form.photos.mapIndexed { i, uri -> PhotoTile(uri, uri, "Photo ${i + 1}") },
+                tileSize = 96.dp,
+                onRemove = vm::removePhoto,
+                onAdd = pickPhotos,
+                enabled = !form.submitting,
+            )
+
             Text("Category", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Category.entries.forEach { c ->
@@ -145,8 +176,12 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit, onCreated: (String) ->
             form.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             Button(onClick = vm::submit, enabled = !form.submitting, modifier = Modifier.fillMaxWidth()) {
-                if (form.submitting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text("Post")
+                if (form.submitting) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    form.progress?.let { Text("  $it") }
+                } else {
+                    Text("Post")
+                }
             }
         }
     }

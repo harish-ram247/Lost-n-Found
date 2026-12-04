@@ -17,6 +17,8 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0009](0009-verify-firebase-tokens-in-spring-security.md) | Verify Firebase sign-in tokens with Spring Security's JWT support | Accepted | 2026-12-03 |
 | [0010](0010-api-and-schema-conventions.md) | API and database conventions | Accepted | 2026-12-03 |
 | [0011](0011-android-app-architecture.md) | Android app architecture: one Activity, MVVM, Hilt, Navigation 3 | Accepted | 2026-12-03 |
+| [0012](0012-photo-processing-and-privacy.md) | Photo processing: shrink on the phone, re-encode on the server | Accepted | 2026-12-04 |
+| [0013](0013-photo-storage-and-access.md) | Photo storage: local disk behind an interface, served only to signed-in users | Accepted | 2026-12-04 |
 
 ## Rules
 

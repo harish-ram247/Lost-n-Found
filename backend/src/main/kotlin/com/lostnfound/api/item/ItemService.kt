@@ -4,6 +4,7 @@ import com.lostnfound.api.config.ItemProperties
 import com.lostnfound.api.error.BadRequestException
 import com.lostnfound.api.error.ForbiddenException
 import com.lostnfound.api.error.NotFoundException
+import com.lostnfound.api.photo.PhotoService
 import com.lostnfound.api.place.PlaceRepository
 import com.lostnfound.api.user.AppUser
 import org.springframework.stereotype.Service
@@ -20,7 +21,14 @@ class ItemService(
     private val places: PlaceRepository,
     private val props: ItemProperties,
     private val clock: Clock,
+    private val photos: PhotoService,
 ) {
+
+    /** API responses for a list of items, with all their photos loaded in one query. */
+    fun responses(list: List<Item>, viewerId: UUID): List<ItemResponse> {
+        val byItem = photos.photosFor(list.map(Item::id))
+        return list.map { it.toResponse(viewerId, byItem[it.id].orEmpty()) }
+    }
 
     @Transactional
     fun create(user: AppUser, req: CreateItemRequest): Item {
@@ -53,7 +61,9 @@ class ItemService(
         if (item.reporterId != user.id && !user.isStaffOrAdmin) {
             throw ForbiddenException("You can only delete items you reported.")
         }
-        items.delete(id)
+        val photoIds = photos.photosFor(listOf(id))[id].orEmpty().map { it.id }
+        items.delete(id) // photo rows go too (ON DELETE CASCADE)
+        photos.deleteFilesAfterCommit(photoIds)
     }
 
     /** Rules that need more than one field, or the database, to check. */

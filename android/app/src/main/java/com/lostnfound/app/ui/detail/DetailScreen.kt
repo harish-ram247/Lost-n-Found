@@ -34,6 +34,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.data.MAX_PHOTOS
+import com.lostnfound.app.ui.common.PhotoRow
+import com.lostnfound.app.ui.common.PhotoTile
+import com.lostnfound.app.ui.common.rememberPhotoPicker
 import com.lostnfound.app.ui.common.statusLabel
 import com.lostnfound.app.ui.formatDate
 import com.lostnfound.app.ui.formatDateTime
@@ -43,6 +47,7 @@ import com.lostnfound.app.ui.formatDateTime
 fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     var confirming by rememberSaveable { mutableStateOf(false) }
+    val pickPhotos = rememberPhotoPicker(vm::addPhotos)
 
     LaunchedEffect(state.deleted) { if (state.deleted) onBack() }
 
@@ -64,7 +69,10 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
                 item = item,
                 error = state.error,
                 deleting = state.deleting,
+                photoBusy = state.photoBusy,
                 onDelete = { confirming = true },
+                onAddPhoto = pickPhotos,
+                onRemovePhoto = vm::removePhoto,
                 modifier = Modifier.padding(padding),
             )
 
@@ -96,11 +104,30 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ItemDetails(item: Item, error: String?, deleting: Boolean, onDelete: () -> Unit, modifier: Modifier) {
+private fun ItemDetails(
+    item: Item,
+    error: String?,
+    deleting: Boolean,
+    photoBusy: Boolean,
+    onDelete: () -> Unit,
+    onAddPhoto: () -> Unit,
+    onRemovePhoto: (String) -> Unit,
+    modifier: Modifier,
+) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (item.photos.isNotEmpty() || item.mine) {
+            PhotoRow(
+                photos = item.photos.mapIndexed { i, p -> PhotoTile(p.id, p.url(), "Photo ${i + 1} of ${item.title}") },
+                tileSize = 200.dp,
+                onRemove = if (item.mine) onRemovePhoto else null,
+                onAdd = if (item.mine && item.photos.size < MAX_PHOTOS) onAddPhoto else null,
+                enabled = !photoBusy,
+            )
+            if (photoBusy) Text("Updating photos…", style = MaterialTheme.typography.bodySmall)
+        }
         Text(item.title, style = MaterialTheme.typography.headlineSmall)
         item.statusLabel()?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error) }
         Text(item.description, style = MaterialTheme.typography.bodyLarge)

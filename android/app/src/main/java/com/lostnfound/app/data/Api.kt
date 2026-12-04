@@ -1,11 +1,15 @@
 package com.lostnfound.app.data
 
+import com.lostnfound.app.BuildConfig
 import kotlinx.serialization.Serializable
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -34,6 +38,15 @@ enum class Custody(val label: String) {
 @Serializable
 data class PlaceRef(val id: String, val name: String)
 
+/** The server allows three photos per item (decision 0013). */
+const val MAX_PHOTOS = 3
+
+@Serializable
+data class PhotoRef(val id: String, val width: Int, val height: Int) {
+    /** Photos need the sign-in token; Coil fetches them through our OkHttp client, which adds it. */
+    fun url(thumb: Boolean = false) = "${BuildConfig.API_BASE_URL}api/photos/$id?size=${if (thumb) "thumb" else "large"}"
+}
+
 @Serializable
 data class Item(
     val id: String,
@@ -51,6 +64,7 @@ data class Item(
     val createdAt: String,
     val expiresAt: String,
     val mine: Boolean,
+    val photos: List<PhotoRef> = emptyList(),
 )
 
 @Serializable
@@ -94,4 +108,12 @@ interface LostnFoundApi {
 
     @DELETE("api/items/{id}")
     suspend fun delete(@Path("id") id: String): Response<Unit>
+
+    /** Sends one JPEG as multipart form data, the way a browser uploads a file. */
+    @Multipart
+    @POST("api/items/{id}/photos")
+    suspend fun uploadPhoto(@Path("id") itemId: String, @Part photo: MultipartBody.Part): PhotoRef
+
+    @DELETE("api/photos/{id}")
+    suspend fun deletePhoto(@Path("id") photoId: String): Response<Unit>
 }

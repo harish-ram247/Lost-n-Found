@@ -6,6 +6,9 @@ import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemPage
 import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.data.PhotoCompressor
+import com.lostnfound.app.data.PhotoRef
+import com.lostnfound.app.data.PhotoUploader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -53,6 +56,10 @@ class FakeItemRepository(var all: List<Item> = emptyList(), private val pageSize
     val feedCalls = mutableListOf<Pair<ItemType?, String?>>()
     val created = mutableListOf<CreateItemRequest>()
     val deleted = mutableListOf<String>()
+    /** itemId to uploaded bytes, in upload order */
+    val uploads = mutableListOf<Pair<String, ByteArray>>()
+    /** Uploads of these exact bytes fail, to test partial failure. */
+    val failUploadsOf = mutableSetOf<String>()
     override val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private fun maybeFail() {
@@ -89,9 +96,28 @@ class FakeItemRepository(var all: List<Item> = emptyList(), private val pageSize
         return item("new-${created.size}", request.type, mine = true)
     }
 
+    override suspend fun addPhoto(itemId: String, jpeg: ByteArray): PhotoRef {
+        if (String(jpeg) in failUploadsOf) throw IOException("upload failed")
+        uploads += itemId to jpeg
+        val photo = PhotoRef("p${uploads.size}", 100, 100)
+        all = all.map { if (it.id == itemId) it.copy(photos = it.photos + photo) else it }
+        return photo
+    }
+
+    override suspend fun deletePhoto(photoId: String) {
+        all = all.map { item -> item.copy(photos = item.photos.filterNot { it.id == photoId }) }
+    }
+
     override suspend fun delete(id: String) {
         maybeFail()
         deleted += id
         all = all.filterNot { it.id == id }
     }
 }
+
+/** "Compresses" a photo by returning its address as bytes, so tests can see which photo was sent. */
+class FakePhotoCompressor : PhotoCompressor {
+    override suspend fun compress(uri: String): ByteArray = uri.toByteArray()
+}
+
+fun uploader(repo: FakeItemRepository) = PhotoUploader(FakePhotoCompressor(), repo)

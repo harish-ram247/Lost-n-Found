@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemRepository
+import com.lostnfound.app.data.MAX_PHOTOS
+import com.lostnfound.app.data.PhotoUploader
 import com.lostnfound.app.data.userMessage
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -22,6 +24,8 @@ data class DetailUiState(
     val error: String? = null,
     val deleting: Boolean = false,
     val deleted: Boolean = false,
+    /** Uploading or removing a photo. */
+    val photoBusy: Boolean = false,
 )
 
 /**
@@ -32,6 +36,7 @@ data class DetailUiState(
 class DetailViewModel @AssistedInject constructor(
     @Assisted private val itemId: String,
     private val repo: ItemRepository,
+    private val uploader: PhotoUploader,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -47,7 +52,7 @@ class DetailViewModel @AssistedInject constructor(
     }
 
     fun load() {
-        _state.update { it.copy(loading = true, error = null) }
+        _state.update { it.copy(loading = it.item == null, error = null) }
         viewModelScope.launch {
             try {
                 val item = repo.item(itemId)
@@ -56,6 +61,38 @@ class DetailViewModel @AssistedInject constructor(
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, error = e.userMessage()) }
+            }
+        }
+    }
+
+    fun addPhotos(uris: List<String>) {
+        val item = _state.value.item ?: return
+        if (!item.mine || _state.value.photoBusy) return
+        val room = MAX_PHOTOS - item.photos.size
+        if (room <= 0 || uris.isEmpty()) return
+        _state.update { it.copy(photoBusy = true, error = null) }
+        viewModelScope.launch {
+            val failed = uploader.upload(item.id, uris.take(room))
+            _state.update {
+                it.copy(photoBusy = false, error = if (failed > 0) "$failed photo(s) couldn't be uploaded. Try again." else null)
+            }
+            load()
+        }
+    }
+
+    fun removePhoto(photoId: String) {
+        val item = _state.value.item ?: return
+        if (!item.mine || _state.value.photoBusy) return
+        _state.update { it.copy(photoBusy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                repo.deletePhoto(photoId)
+                _state.update { it.copy(photoBusy = false) }
+                load()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(photoBusy = false, error = e.userMessage()) }
             }
         }
     }

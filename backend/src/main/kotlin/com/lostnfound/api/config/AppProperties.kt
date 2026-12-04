@@ -13,6 +13,12 @@ data class AuthProperties(
     val allowedEmailDomains: List<String> = emptyList(),
 )
 
+@ConfigurationProperties("app.photos")
+data class PhotoProperties(
+    /** Folder where photo files are stored. */
+    val dir: String = "data/photos",
+)
+
 @ConfigurationProperties("app.items")
 data class ItemProperties(
     /** Days an item stays open before it expires. */

@@ -13,7 +13,9 @@ RUN gradle bootJar --no-daemon -x test
 # Run stage: only the JRE and the jar, as a non-root user
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --no-create-home app
+RUN useradd --system --no-create-home app \
+    # Photo folder, owned by the app user so the mounted volume is writable (decision 0013)
+    && mkdir -p /data/photos && chown app /data/photos
 COPY --from=build /src/build/libs/app.jar app.jar
 USER app
 EXPOSE 8080

@@ -34,6 +34,7 @@ docker compose up --build
 | API | <http://localhost:8080/actuator/health> |
 | ML service | <http://localhost:8000/health> |
 | PostgreSQL | `localhost:5433`, database `lostnfound` (5433 avoids clashing with a locally installed PostgreSQL) |
+| Photos | Docker volume `photos`, mounted at `/data/photos` in the API container. Back it up with the database. |
 
 ## Run the tests
 

@@ -21,6 +21,6 @@ class MyItemsController(private val service: ItemService) {
         @RequestParam(defaultValue = "20") limit: Int,
     ): ItemPage {
         val (items, next) = service.mine(user, cursor, limit)
-        return ItemPage(items.map { it.toResponse(user.id) }, next)
+        return ItemPage(service.responses(items, user.id), next)
     }
 }
