@@ -1,2 +1,5 @@
 fastapi==0.165.1
 uvicorn[standard]==0.55.0
+# FastAPI pulls this in unpinned (>=1.44). 1.46.0 (released 2026-12-04) breaks FastAPI 0.165's
+# telemetry: "get_logger() takes 1 positional argument". Remove the pin once FastAPI supports it.
+opentelemetry-api==1.45.3

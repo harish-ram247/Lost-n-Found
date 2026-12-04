@@ -53,6 +53,11 @@ Newest entries at the top. One entry per working session: what I did, what I dec
   - Replacement: `register()`, `unregister()` and `onRegistered(fid)`, plus a manifest flag. The server now sends with `message.fid`; `token` is deprecated.
   - Redid both sides before committing anything.
 - A missing test folder meant one test file was never written. Spotted because the test count didn't go up.
+- The PR's **ML** CI job failed, though this PR doesn't touch `ml/`.
+  - Cause: `opentelemetry-api 1.46.0` was released at 17:20 UTC, and CI ran at 17:31. FastAPI 0.165 requires it only as `>=1.44`, so CI got the new version, which breaks FastAPI's telemetry ("get_logger() takes 1 positional argument").
+  - My laptop still had 1.45.3, so it passed here.
+  - Reproduced in a throwaway virtual environment and pinned `opentelemetry-api==1.45.3` in `ml/requirements.txt`, with a note to remove the pin later.
+  - Lesson: pinning direct dependencies isn't enough; transitive ones can change under you. A full lock file would prevent this.
 
 **Verified:**
 - 72 backend tests pass (18 new).
