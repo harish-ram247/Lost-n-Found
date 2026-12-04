@@ -1,13 +1,11 @@
 package com.lostnfound.api.cleanup
 
-import com.lostnfound.api.TestcontainersConfiguration
+import com.lostnfound.api.ApiTest
 import com.lostnfound.api.photo.PhotoStorage
 import com.lostnfound.api.photo.TestImages
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.mock.web.MockMultipartFile
@@ -35,15 +33,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /** The nightly cleanup (decision 0014) against real PostgreSQL. Same settings as the API tests, so they share one app. */
-@SpringBootTest(
-    properties = [
-        "app.auth.firebase-project-id=lostnfound-test",
-        "app.auth.allowed-email-domains=campus.test",
-        "app.photos.dir=build/test-photos",
-        "app.cleanup.enabled=false",
-    ],
-)
-@Import(TestcontainersConfiguration::class)
+@ApiTest
 class ExpiredItemCleanupTests {
 
     @Autowired lateinit var context: WebApplicationContext

@@ -25,6 +25,34 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-04 · Phase 2: OpenAPI docs
+
+**Did:**
+- Branch `phase-2/openapi`.
+- Recorded [0015](decisions/0015-api-docs-springdoc.md): docs generated from the code with springdoc-openapi 3.2.1, off unless `API_DOCS_ENABLED=true` (on in `docker-compose.yml` only).
+- Tags and one-line summaries on every endpoint; the Firebase bearer token declared for every endpoint; `AppUser` hidden from the docs because it comes from the token.
+- `scripts/get-firebase-token.ps1`: signs in with my own email and password through Firebase's REST API and copies a token to the clipboard for Swagger UI's Authorize button.
+- Test cleanup: one `@ApiTest` annotation holds the settings shared by all API test classes, so they always share one running app and one database container.
+
+**Verified:**
+- 44 backend tests pass. New: the spec lists exactly our 7 endpoints, requires the bearer token, hides `AppUser`, documents `photos` and `deletesAt` but never the reporter; with default settings the docs aren't served.
+- Docker: `/v3/api-docs` returns 200, `/swagger-ui.html` redirects to the UI, `/api/items` without a token is still 401. Opened Swagger UI in the browser.
+- Not yet tried: the token script and calling an endpoint from Swagger UI with a real token.
+
+**Broke / stuck:**
+- The first `docker compose up -d --build api` didn't replace the running container, so the new setting wasn't there (docs returned 401). Checking the container's environment and age showed it was 19 minutes old; running the command again rebuilt and replaced it. Lesson: after a rebuild, check the container was actually recreated.
+
+**Learned:**
+- Code-first docs can't drift from the code, and a test on the list of paths catches undocumented changes.
+- Spring caches one test app per unique set of settings; one different property starts a whole new app and database container.
+- Kotlin annotation classes can carry Spring annotations ("meta-annotations"), which is how `@ApiTest` works.
+
+**Next:**
+- Try a request from Swagger UI with a real token.
+- Staff role (needs a decision on how staff are appointed), then FCM.
+
+---
+
 ## 2026-12-04 · Phase 2: expired-item cleanup
 
 **Did:**

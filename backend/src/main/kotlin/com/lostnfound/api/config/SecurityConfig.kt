@@ -1,5 +1,6 @@
 package com.lostnfound.api.config
 
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -24,7 +25,10 @@ import org.springframework.security.web.SecurityFilterChain
 class SecurityConfig {
 
     @Bean
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+    fun securityFilterChain(
+        http: HttpSecurity,
+        @Value("\${springdoc.api-docs.enabled:false}") apiDocsEnabled: Boolean,
+    ): SecurityFilterChain {
         http {
             // No cookies or sessions: each request is authenticated by its token,
             // so CSRF protection (which defends cookie-based sessions) isn't needed.
@@ -33,6 +37,13 @@ class SecurityConfig {
             authorizeHttpRequests {
                 authorize("/actuator/health", permitAll)
                 authorize("/actuator/health/**", permitAll)
+                // The docs pages are public only when they're switched on (local development).
+                // Calling an endpoint from them still needs a sign-in token.
+                if (apiDocsEnabled) {
+                    authorize("/v3/api-docs/**", permitAll)
+                    authorize("/swagger-ui/**", permitAll)
+                    authorize("/swagger-ui.html", permitAll)
+                }
                 authorize(anyRequest, authenticated)
             }
             oauth2ResourceServer { jwt { } }

@@ -4,6 +4,8 @@ import com.lostnfound.api.user.AppUser
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.web.bind.annotation.RestController
 
 /**
@@ -11,9 +13,11 @@ import org.springframework.web.bind.annotation.RestController
  * because the rules differ: the feed shows only open, unexpired items; this shows all of yours.
  */
 @RestController
+@Tag(name = "Me", description = "The signed-in user")
 @RequestMapping("/api/me/items")
 class MyItemsController(private val service: ItemService) {
 
+    @Operation(summary = "Your own reports, in any status, including expired ones")
     @GetMapping
     fun mine(
         user: AppUser,

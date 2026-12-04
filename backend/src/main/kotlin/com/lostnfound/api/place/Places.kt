@@ -4,6 +4,8 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
@@ -25,10 +27,12 @@ class PlaceRepository(private val jdbc: JdbcClient) {
 }
 
 @RestController
+@Tag(name = "Places", description = "Known campus places")
 @RequestMapping("/api/places")
 class PlaceController(private val places: PlaceRepository) {
 
     /** Campus places for the "where" picker. */
+    @Operation(summary = "All campus places, for the place picker")
     @GetMapping
     fun list(): List<Place> = places.findAll()
 }

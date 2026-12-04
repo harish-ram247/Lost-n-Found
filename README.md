@@ -35,6 +35,7 @@ docker compose up --build
 | ML service | <http://localhost:8000/health> |
 | PostgreSQL | `localhost:5433`, database `lostnfound` (5433 avoids clashing with a locally installed PostgreSQL) |
 | Photos | Docker volume `photos`, mounted at `/data/photos` in the API container. Back it up with the database. |
+| API docs | <http://localhost:8080/swagger-ui.html> (local only). Get a sign-in token with `.\scripts\get-firebase-token.ps1`, then click **Authorize** and paste it. |
 | Cleanup | Every night at 03:30 (India time) the API deletes items, and their photos, 7 days after they expire. Settings under `app.cleanup` in `application.yml`. |
 
 ## Run the tests

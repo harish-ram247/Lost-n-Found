@@ -1,12 +1,10 @@
 package com.lostnfound.api.photo
 
-import com.lostnfound.api.TestcontainersConfiguration
+import com.lostnfound.api.ApiTest
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.mock.web.MockMultipartFile
@@ -33,15 +31,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /** Photo upload, viewing and deletion against real PostgreSQL. Same settings as ItemApiTests, so they share one app. */
-@SpringBootTest(
-    properties = [
-        "app.auth.firebase-project-id=lostnfound-test",
-        "app.auth.allowed-email-domains=campus.test",
-        "app.photos.dir=build/test-photos",
-        "app.cleanup.enabled=false",
-    ],
-)
-@Import(TestcontainersConfiguration::class)
+@ApiTest
 class PhotoApiTests {
 
     @Autowired lateinit var context: WebApplicationContext

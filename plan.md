@@ -184,7 +184,7 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 ### Phase 2: Core app and backend (weeks 3–9)
 
 - [x] Database schema with Flyway; Firebase token verification; campus-domain check.
-- [ ] API for items, photos, places and profiles, with validation, ownership checks, pagination and OpenAPI docs. (Done: items, photos, places, profile, validation, ownership, pagination. Left: OpenAPI docs.)
+- [x] API for items, photos, places and profiles, with validation, ownership checks, pagination and OpenAPI docs.
 - [x] Integration tests, including "user A cannot change user B's item".
 - [x] Android screens: sign-in, feed, item detail, report lost, report found, my items.
 - [ ] Retrofit, Hilt and a Room cache for the feed. (Done: Retrofit, Hilt. Left: Room cache.)

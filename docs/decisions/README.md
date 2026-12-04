@@ -20,6 +20,7 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0012](0012-photo-processing-and-privacy.md) | Photo processing: shrink on the phone, re-encode on the server | Accepted | 2026-12-04 |
 | [0013](0013-photo-storage-and-access.md) | Photo storage: local disk behind an interface, served only to signed-in users | Accepted | 2026-12-04 |
 | [0014](0014-data-retention-and-cleanup-job.md) | Data retention: delete items and photos 7 days after they expire | Accepted | 2026-12-04 |
+| [0015](0015-api-docs-springdoc.md) | API docs generated from the code with springdoc, off unless switched on | Accepted | 2026-12-04 |
 
 ## Rules
 

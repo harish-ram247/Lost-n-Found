@@ -1,13 +1,11 @@
 package com.lostnfound.api.item
 
-import com.lostnfound.api.TestcontainersConfiguration
+import com.lostnfound.api.ApiTest
 import org.hamcrest.Matchers.hasSize
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
@@ -31,15 +29,7 @@ import java.time.temporal.ChronoUnit
  * Sign-in is simulated with test tokens (`jwt()`), so no Firebase project is needed;
  * FirebaseTokenValidatorTest covers checking real tokens.
  */
-@SpringBootTest(
-    properties = [
-        "app.auth.firebase-project-id=lostnfound-test",
-        "app.auth.allowed-email-domains=campus.test",
-        "app.photos.dir=build/test-photos",
-        "app.cleanup.enabled=false",
-    ],
-)
-@Import(TestcontainersConfiguration::class)
+@ApiTest
 class ItemApiTests {
 
     @Autowired lateinit var context: WebApplicationContext

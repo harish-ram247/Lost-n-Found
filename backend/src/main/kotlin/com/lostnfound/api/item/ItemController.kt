@@ -11,19 +11,24 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 @RestController
+@Tag(name = "Items", description = "Lost and found reports")
 @RequestMapping("/api/items")
 class ItemController(private val service: ItemService) {
 
+    @Operation(summary = "Report a lost or found item")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(user: AppUser, @Valid @RequestBody req: CreateItemRequest): ItemResponse =
         service.responses(listOf(service.create(user, req)), user.id).single()
 
     /** The feed. Pass `nextCursor` from one page as `cursor` to get the next. */
+    @Operation(summary = "The feed: open, unexpired items, newest first")
     @GetMapping
     fun feed(
         user: AppUser,
@@ -36,10 +41,12 @@ class ItemController(private val service: ItemService) {
         return ItemPage(service.responses(items, user.id), next)
     }
 
+    @Operation(summary = "One item")
     @GetMapping("/{id}")
     fun get(user: AppUser, @PathVariable id: UUID): ItemResponse =
         service.responses(listOf(service.get(id)), user.id).single()
 
+    @Operation(summary = "Delete your own item (staff can delete any)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(user: AppUser, @PathVariable id: UUID) = service.delete(user, id)

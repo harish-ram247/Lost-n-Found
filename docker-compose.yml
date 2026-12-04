@@ -34,6 +34,8 @@ services:
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
       ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
       PHOTOS_DIR: /data/photos
+      # Swagger UI at http://localhost:8080/swagger-ui.html. Local development only (decision 0015).
+      API_DOCS_ENABLED: "true"
     volumes:
       # Uploaded photos. Back this up together with db-data.
       - photos:/data/photos
