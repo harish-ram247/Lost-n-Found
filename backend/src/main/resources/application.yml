@@ -37,6 +37,10 @@ app:
   photos:
     # Folder for photo files. In Docker this is a volume (docker-compose.yml).
     dir: ${PHOTOS_DIR:data/photos}
+  push:
+    # Firebase service-account key for sending notifications (decision 0017). Empty: notifications are off.
+    credentials-file: ${FCM_CREDENTIALS_FILE:}
+    max-devices-per-user: 10
 
 # API docs at /v3/api-docs and /swagger-ui.html. Off unless API_DOCS_ENABLED=true (on in docker-compose
 # for local development only), so a deployed server doesn't publish a map of its endpoints (decision 0015).

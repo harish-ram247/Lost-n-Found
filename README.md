@@ -37,6 +37,7 @@ docker compose up --build
 | Photos | Docker volume `photos`, mounted at `/data/photos` in the API container. Back it up with the database. |
 | API docs | <http://localhost:8080/swagger-ui.html> (local only). Get a sign-in token with `.\scripts\get-firebase-token.ps1`, then click **Authorize** and paste it. |
 | Staff | Make someone security desk staff (they must have signed in once): `.\scripts\set-role.ps1 -Email someone@citchennai.net -Role STAFF -Reason "Main gate desk"`. `-List` shows roles and recent changes. |
+| Notifications | Put the Firebase service-account key at `secrets/fcm-service-account.json` (see [secrets/README.md](secrets/README.md)); without it the API runs with notifications off. Test: in Swagger UI, `POST /api/me/devices/test`. |
 | Cleanup | Every night at 03:30 (India time) the API deletes items, and their photos, 7 days after they expire. Settings under `app.cleanup` in `application.yml`. |
 
 ## Run the tests

@@ -6,10 +6,14 @@ import com.lostnfound.app.data.AndroidPhotoCompressor
 import com.lostnfound.app.data.ApiItemRepository
 import com.lostnfound.app.data.ApiProfileRepository
 import com.lostnfound.app.data.AuthTokenInterceptor
+import com.lostnfound.app.data.DeviceApi
+import com.lostnfound.app.data.FirebasePushRegistration
 import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.LostnFoundApi
 import com.lostnfound.app.data.PhotoCompressor
 import com.lostnfound.app.data.ProfileRepository
+import com.lostnfound.app.data.PushRegistration
+import com.lostnfound.app.data.SignedInCheck
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -53,12 +57,22 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun api(client: OkHttpClient, json: Json): LostnFoundApi = Retrofit.Builder()
+    fun retrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.API_BASE_URL)
         .client(client)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
-        .create(LostnFoundApi::class.java)
+
+    @Provides
+    @Singleton
+    fun api(retrofit: Retrofit): LostnFoundApi = retrofit.create(LostnFoundApi::class.java)
+
+    @Provides
+    @Singleton
+    fun deviceApi(retrofit: Retrofit): DeviceApi = retrofit.create(DeviceApi::class.java)
+
+    @Provides
+    fun signedInCheck(auth: FirebaseAuth) = SignedInCheck { auth.currentUser?.isEmailVerified == true }
 
     @Provides
     @Singleton
@@ -75,6 +89,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun profileRepository(impl: ApiProfileRepository): ProfileRepository
+
+    @Binds
+    abstract fun pushRegistration(impl: FirebasePushRegistration): PushRegistration
 
     @Binds
     abstract fun photoCompressor(impl: AndroidPhotoCompressor): PhotoCompressor

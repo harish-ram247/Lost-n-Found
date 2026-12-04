@@ -30,6 +30,8 @@ dependencies {
     implementation("tools.jackson.module:jackson-module-kotlin")
     // OpenAPI description of the API and the Swagger UI page; switched off unless API_DOCS_ENABLED=true (decision 0015)
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
+    // OAuth access tokens from the Firebase service-account key, for sending push notifications (decision 0017)
+    implementation("com.google.auth:google-auth-library-oauth2-http:1.58.0")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
 

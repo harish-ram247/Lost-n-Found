@@ -187,9 +187,9 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 - [x] API for items, photos, places and profiles, with validation, ownership checks, pagination and OpenAPI docs.
 - [x] Integration tests, including "user A cannot change user B's item".
 - [x] Android screens: sign-in, feed, item detail, report lost, report found, my items.
-- [ ] Retrofit, Hilt and a Room cache for the feed. (Done: Retrofit, Hilt. Left: Room cache.)
+- [ ] Retrofit, Hilt and a Room cache for the feed. (Done: Retrofit, Hilt. Deferred: Room cache, to Phase 5; the feed needs the network to be useful anyway.)
 - [x] Staff role: post items handed in, mark items "at the desk".
-- [ ] FCM set up end to end: register device tokens, send a test notification.
+- [x] FCM set up end to end: register devices, send a test notification.
 - [x] Posts expire after a set time and are actually deleted by a scheduled job.
 
 **Done when:** two phones can post and browse each other's items against the local backend.

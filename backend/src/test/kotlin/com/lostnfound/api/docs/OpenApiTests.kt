@@ -36,7 +36,7 @@ class OpenApiTests {
         val paths = spec().get("paths").fieldNames().toSet()
         assertEquals(
             setOf(
-                "/api/me", "/api/me/items", "/api/places",
+                "/api/me", "/api/me/items", "/api/me/devices", "/api/me/devices/test", "/api/places",
                 "/api/items", "/api/items/{id}", "/api/items/{id}/custody", "/api/items/{itemId}/photos", "/api/photos/{id}",
             ),
             paths,

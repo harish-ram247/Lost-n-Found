@@ -20,5 +20,5 @@ import org.springframework.context.annotation.Import
         "springdoc.api-docs.enabled=true",
     ],
 )
-@Import(TestcontainersConfiguration::class)
+@Import(TestcontainersConfiguration::class, TestPushConfiguration::class)
 annotation class ApiTest

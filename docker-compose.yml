@@ -36,9 +36,14 @@ services:
       PHOTOS_DIR: /data/photos
       # Swagger UI at http://localhost:8080/swagger-ui.html. Local development only (decision 0015).
       API_DOCS_ENABLED: "true"
+      # Push notifications (decision 0017). Without this file the API runs with notifications off.
+      FCM_CREDENTIALS_FILE: /run/secrets/lostnfound/fcm-service-account.json
     volumes:
       # Uploaded photos. Back this up together with db-data.
       - photos:/data/photos
+      # Git-ignored secrets, read-only. A folder, not the key file itself: if the file were
+      # missing, Docker would create an empty directory in its place.
+      - ./secrets:/run/secrets/lostnfound:ro
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

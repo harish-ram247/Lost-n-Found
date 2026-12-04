@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lostnfound.app.BuildConfig
 import com.lostnfound.app.data.AuthRepository
+import com.lostnfound.app.data.DeviceRegistrar
 import com.lostnfound.app.data.AuthState
 import com.lostnfound.app.data.userMessage
 import kotlinx.coroutines.CancellationException
@@ -25,7 +26,10 @@ data class AuthForm(
 
 /** Backs the sign-in, sign-up and verify-email screens. */
 @dagger.hilt.android.lifecycle.HiltViewModel
-class AuthViewModel @Inject constructor(private val auth: AuthRepository) : ViewModel() {
+class AuthViewModel @Inject constructor(
+    private val auth: AuthRepository,
+    private val devices: DeviceRegistrar,
+) : ViewModel() {
 
     val authState: StateFlow<AuthState> = auth.state
 
@@ -74,9 +78,26 @@ class AuthViewModel @Inject constructor(private val auth: AuthRepository) : View
         }
     }
 
+    /** Signed in (or the app started signed in): make sure the server can notify this device. */
+    fun registerDevice() {
+        viewModelScope.launch { devices.register() }
+    }
+
+    /**
+     * Stops notifications to this phone first, while the sign-in token still works,
+     * so the next person to use the phone doesn't get this account's notifications.
+     */
     fun signOut() {
-        auth.signOut()
-        _form.value = AuthForm()
+        if (_form.value.busy) return
+        _form.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            try {
+                devices.unregister() // time-limited and never throws
+            } finally {
+                auth.signOut()
+                _form.value = AuthForm()
+            }
+        }
     }
 
     /** Runs a Firebase call, showing a spinner and turning failures into a message. */

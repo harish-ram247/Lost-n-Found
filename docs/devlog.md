@@ -25,6 +25,64 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-04 · Phase 2: push notifications (FCM)
+
+**Did:**
+- Merged the staff role (CI passed first time).
+- Branch `phase-2/fcm`. Recorded [0017](decisions/0017-push-notifications-fcm.md).
+- Server:
+  - `V6__devices.sql` holds each user's app installs, with one account per install.
+  - `PUT` and `DELETE /api/me/devices`, plus `POST /api/me/devices/test`, which sends only to your own devices.
+  - The sender calls FCM's HTTP v1 API directly, getting OAuth tokens from Google's auth library. It deletes a device only on `UNREGISTERED` or `SENDER_ID_MISMATCH`.
+  - Without the key, notifications are off. A key for the wrong project is refused.
+- `secrets/` folder: git-ignored except its README, and mounted read-only into the API container.
+- App:
+  - `PushService` receives notifications and FCM's registration callback.
+  - It has an "Updates" channel and a status-bar icon, and asks for notification permission after sign-in on Android 13+.
+  - At sign-in and each app start it registers with FCM and sends the installation ID to the server.
+  - At sign-out it removes the device from the server, unregisters, and deletes the installation ID. Each step is limited to 3 seconds.
+
+**Decided:**
+- Firebase Installation IDs instead of registration tokens: the token API was deprecated in 2026 (see Broke).
+- No Firebase Admin SDK: one HTTP POST per device, with a small auth library.
+- Delete the installation ID at sign-out, not only unregister. Otherwise auto-init re-registers the same ID, and a server that missed the sign-out could still reach the next user's phone.
+
+**Broke / stuck:**
+- I first wrote the app with `getToken()` and `onNewToken()`. The build warned they were deprecated in firebase-messaging 26.
+  - I inspected the library's classes and read Firebase's docs and release notes.
+  - Replacement: `register()`, `unregister()` and `onRegistered(fid)`, plus a manifest flag. The server now sends with `message.fid`; `token` is deprecated.
+  - Redid both sides before committing anything.
+- A missing test folder meant one test file was never written. Spotted because the test count didn't go up.
+
+**Verified:**
+- 72 backend tests pass (18 new).
+  - Device rules: a shared phone moves to the new account; only the owner can remove a device; at most 10 devices per user; bad IDs rejected.
+  - Sending: goes only to your own devices; gone installs are deleted, failed ones kept; 503 when notifications are off.
+  - FCM over HTTP: exact request shape, and how each error is read.
+  - Key safety: no key means off; a wrong-project key is refused (tested with a throwaway generated RSA key).
+- 42 Android unit tests pass (7 new): registration, the signed-in check on FCM's callback, and sign-out still resetting when the server is offline or never answers.
+- Docker: V6 applied; the API starts and logs "Push notifications are off" without a key.
+- With the real key:
+  - The API logged "Push notifications are on for Firebase project 'lostnfound-a1528'".
+  - The key file first arrived as `fcm-service-account.json.json`, because Windows hides extensions. Renamed it; git ignores it.
+- On the phone (A009P), through Swagger UI with a token from `get-firebase-token.ps1`:
+  - The app asked for notification permission and registered one device.
+  - Background: "LostnFound test" arrived, shown by Android (tag `FCM-Notification`).
+  - App open: it arrived again, shown by our `PushService`.
+  - After sign-out the `devices` table was empty and nothing more arrived.
+  - No server warnings, and no push failures logged by the app.
+- Not seen yet: FCM's answer for an FID after sign-out. Sign-out removed the row first, so no send went to it.
+
+**Learned:**
+- Read the deprecation warnings: building on an API that's being retired means a forced migration later.
+- Push "tokens" are addresses, not secrets, but they are personal data: keep them out of URLs and logs.
+- Fail-safe defaults: delete data only on errors that clearly mean "gone".
+
+**Next:**
+- Phase 2 review. The Room cache is deferred to Phase 5.
+
+---
+
 ## 2026-12-04 · Phase 2: staff role
 
 **Did:**

@@ -1,12 +1,20 @@
 package com.lostnfound.app.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -43,7 +51,12 @@ fun AppRoot(authVm: AuthViewModel = hiltViewModel()) {
         }
         AuthState.SignedOut -> SignInScreen(authVm)
         is AuthState.NeedsVerification -> VerifyEmailScreen(state.email, authVm)
-        is AuthState.SignedIn -> SignedInApp(onSignOut = authVm::signOut)
+        is AuthState.SignedIn -> {
+            // Once per sign-in or app start: register for notifications, and ask permission on Android 13+
+            LaunchedEffect(state.email) { authVm.registerDevice() }
+            AskNotificationPermission()
+            SignedInApp(onSignOut = authVm::signOut)
+        }
     }
 }
 
@@ -100,4 +113,21 @@ private fun SignedInApp(onSignOut: () -> Unit) {
             }
         },
     )
+}
+
+/**
+ * Android 13+ shows no notifications until the user allows them. Asked after sign-in, when the
+ * app is clearly useful, not on first launch. If they refuse twice, Android stops asking;
+ * they can still turn notifications on in the phone's settings.
+ */
+@Composable
+private fun AskNotificationPermission() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
 }

@@ -35,3 +35,7 @@ backend/data/
 
 # Firebase config for the Android app: not a password, but kept out of the public repo
 google-services.json
+
+# Local secrets (service-account keys); only the README is committed
+secrets/*
+!secrets/README.md
