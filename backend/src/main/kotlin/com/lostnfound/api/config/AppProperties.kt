@@ -19,6 +19,14 @@ data class PhotoProperties(
     val dir: String = "data/photos",
 )
 
+@ConfigurationProperties("app.cleanup")
+data class CleanupProperties(
+    /** Days after expiry before an item and its photos are deleted (decision 0014). */
+    val graceDays: Long = 7,
+    /** Items deleted per transaction. */
+    val batchSize: Int = 100,
+)
+
 @ConfigurationProperties("app.items")
 data class ItemProperties(
     /** Days an item stays open before it expires. */

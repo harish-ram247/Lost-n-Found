@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Size
 import com.lostnfound.api.photo.Photo
 import com.lostnfound.api.photo.PhotoResponse
 import com.lostnfound.api.photo.toResponse
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -71,6 +72,8 @@ data class ItemResponse(
     val status: ItemStatus,
     val createdAt: Instant,
     val expiresAt: Instant,
+    /** When the item and its photos are deleted from the server (decision 0014). */
+    val deletesAt: Instant,
     /** True when the signed-in user reported this item. */
     val mine: Boolean,
     /** In display order. Fetch each with GET /api/photos/{id}. */
@@ -79,7 +82,7 @@ data class ItemResponse(
 
 data class ItemPage(val items: List<ItemResponse>, val nextCursor: String?)
 
-fun Item.toResponse(viewerId: UUID, photos: List<Photo> = emptyList()) = ItemResponse(
+fun Item.toResponse(viewerId: UUID, deleteAfterExpiry: Duration, photos: List<Photo> = emptyList()) = ItemResponse(
     id = id,
     type = type,
     title = title,
@@ -93,6 +96,7 @@ fun Item.toResponse(viewerId: UUID, photos: List<Photo> = emptyList()) = ItemRes
     status = status,
     createdAt = createdAt,
     expiresAt = expiresAt,
+    deletesAt = expiresAt.plus(deleteAfterExpiry),
     mine = reporterId == viewerId,
     photos = photos.map { it.toResponse() },
 )

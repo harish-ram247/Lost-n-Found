@@ -138,6 +138,8 @@ private fun ItemDetails(
         item.custody?.let { Field("Where it is now", it.label) }
         Field("Posted", formatDateTime(item.createdAt))
         Field("Leaves the feed", formatDate(item.expiresAt))
+        // Only the owner needs this; it tells them their data doesn't stay forever.
+        if (item.mine) item.deletesAt?.let { Field("Deleted from the server", formatDate(it)) }
 
         if (item.mine) {
             HorizontalDivider()

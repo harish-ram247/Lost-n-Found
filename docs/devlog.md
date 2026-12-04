@@ -25,6 +25,39 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-04 · Phase 2: expired-item cleanup
+
+**Did:**
+- Branch `phase-2/expiry-cleanup`.
+- Recorded [0014](decisions/0014-data-retention-and-cleanup-job.md): items and photos are deleted 7 days after they expire.
+- `ExpiredItemCleanup` runs nightly at 03:30 India time (`@Scheduled`). It deletes in batches of 100, each in its own transaction, picking rows with `FOR UPDATE SKIP LOCKED`, and deletes photo files after each batch commits.
+- Migration V4: index on `items.expires_at`.
+- API responses include `deletesAt`; the app shows owners "Deleted from the server" on the detail page.
+- Tests switch scheduling off (`app.cleanup.enabled=false`) and call the job directly.
+
+**Verified:**
+- 39 backend tests pass. New: deletes only items past the 7-day grace period, with their photo files; works through a backlog in batches; skips a row another transaction has locked without waiting; `deletesAt` is 7 days after `expiresAt`.
+- Removed `SKIP LOCKED` on purpose and re-ran: the locking test failed (the job waited, then deleted both rows). Restored it. So the test really checks the behaviour.
+- Android: 29 unit tests pass. Docker: V4 applied, index present, API healthy.
+- Not yet tried: the scheduled run itself (it fires at 03:30); the new "Deleted from the server" line on my phone.
+
+**Decided:**
+- Hard delete, not a `deleted_at` flag: the data should really be gone.
+- Delete regardless of status for now; Phase 3 claims may need records kept longer, which will supersede 0014.
+
+**Broke / stuck:**
+- Nothing new. `JdbcClient.query(UUID::class.java).list()` returns platform-typed nullable elements, so Kotlin needed `filterNotNull()`.
+
+**Learned:**
+- `@Transactional` on a method called from the same class does nothing: the call doesn't go through Spring's proxy. `TransactionTemplate` makes the transaction explicit.
+- `FOR UPDATE SKIP LOCKED` lets several workers share a queue of rows using only the database.
+- A test proves something only if it fails when the code is broken; breaking the code on purpose ("mutation") checks that.
+
+**Next:**
+- Staff role, FCM, OpenAPI docs. A sweep for photo files with no database row.
+
+---
+
 ## 2026-12-04 · Phase 2: photos
 
 **Did:**

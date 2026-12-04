@@ -1,5 +1,6 @@
 package com.lostnfound.api.item
 
+import com.lostnfound.api.config.CleanupProperties
 import com.lostnfound.api.config.ItemProperties
 import com.lostnfound.api.error.BadRequestException
 import com.lostnfound.api.error.ForbiddenException
@@ -22,12 +23,14 @@ class ItemService(
     private val props: ItemProperties,
     private val clock: Clock,
     private val photos: PhotoService,
+    private val cleanup: CleanupProperties,
 ) {
 
     /** API responses for a list of items, with all their photos loaded in one query. */
     fun responses(list: List<Item>, viewerId: UUID): List<ItemResponse> {
         val byItem = photos.photosFor(list.map(Item::id))
-        return list.map { it.toResponse(viewerId, byItem[it.id].orEmpty()) }
+        val grace = Duration.ofDays(cleanup.graceDays)
+        return list.map { it.toResponse(viewerId, grace, byItem[it.id].orEmpty()) }
     }
 
     @Transactional

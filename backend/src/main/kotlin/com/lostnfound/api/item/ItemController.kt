@@ -21,7 +21,7 @@ class ItemController(private val service: ItemService) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(user: AppUser, @Valid @RequestBody req: CreateItemRequest): ItemResponse =
-        service.create(user, req).toResponse(user.id)
+        service.responses(listOf(service.create(user, req)), user.id).single()
 
     /** The feed. Pass `nextCursor` from one page as `cursor` to get the next. */
     @GetMapping

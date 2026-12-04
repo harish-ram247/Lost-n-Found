@@ -190,7 +190,7 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 - [ ] Retrofit, Hilt and a Room cache for the feed. (Done: Retrofit, Hilt. Left: Room cache.)
 - [ ] Staff role: post items handed in, mark items "at the desk".
 - [ ] FCM set up end to end: register device tokens, send a test notification.
-- [ ] Posts expire after a set time and are actually deleted by a scheduled job.
+- [x] Posts expire after a set time and are actually deleted by a scheduled job.
 
 **Done when:** two phones can post and browse each other's items against the local backend.
 **Learn:** REST design, SQL and indexing, authorization, Compose, testing.
@@ -205,7 +205,7 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 - [ ] Test: a crash between saving a claim and sending its notification loses nothing.
 - [ ] Test that two simultaneous accepts yield exactly one winner.
 - [ ] Rate limits, abuse reporting and a minimal admin screen.
-- [ ] Data retention rule: when posts and photos are deleted.
+- [x] Data retention rule: when posts and photos are deleted. ([0014](docs/decisions/0014-data-retention-and-cleanup-job.md): 7 days after expiry; revisit for claims.)
 
 **Done when:** we can explain how fake claims, scraping and exposure of personal details are each limited.
 **Learn:** transactions, concurrency, state machines, privacy design.

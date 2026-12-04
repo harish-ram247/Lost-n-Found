@@ -27,6 +27,13 @@ app:
   items:
     # How long a report stays in the feed
     lifetime-days: 30
+  cleanup:
+    # Nightly job that deletes items (and photos) some days after they expire (decision 0014)
+    enabled: true
+    cron: "0 30 3 * * *"   # 03:30 every day
+    zone: Asia/Kolkata
+    grace-days: 7
+    batch-size: 100
   photos:
     # Folder for photo files. In Docker this is a volume (docker-compose.yml).
     dir: ${PHOTOS_DIR:data/photos}

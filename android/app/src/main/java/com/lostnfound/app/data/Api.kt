@@ -63,6 +63,8 @@ data class Item(
     val status: String,
     val createdAt: String,
     val expiresAt: String,
+    /** When the server deletes the item and its photos, 7 days after it expires. */
+    val deletesAt: String? = null,
     val mine: Boolean,
     val photos: List<PhotoRef> = emptyList(),
 )

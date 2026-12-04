@@ -36,6 +36,7 @@ import java.time.temporal.ChronoUnit
         "app.auth.firebase-project-id=lostnfound-test",
         "app.auth.allowed-email-domains=campus.test",
         "app.photos.dir=build/test-photos",
+        "app.cleanup.enabled=false",
     ],
 )
 @Import(TestcontainersConfiguration::class)

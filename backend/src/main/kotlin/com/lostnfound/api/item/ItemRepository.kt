@@ -126,6 +126,29 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
             .list()
     }
 
+    /**
+     * Ids of items that expired before [cutoff], locked for deletion. SKIP LOCKED makes a second
+     * server running the same job take different rows instead of waiting for these ones.
+     */
+    fun lockExpiredIds(cutoff: Instant, limit: Int): List<UUID> =
+        jdbc.sql(
+            """
+            SELECT id FROM items
+            WHERE expires_at < :cutoff
+            ORDER BY expires_at
+            LIMIT :limit
+            FOR UPDATE SKIP LOCKED
+            """,
+        )
+            .param("cutoff", cutoff.toUtc())
+            .param("limit", limit)
+            .query(UUID::class.java)
+            .list()
+            .filterNotNull()
+
+    fun deleteAll(ids: Collection<UUID>): Int =
+        if (ids.isEmpty()) 0 else jdbc.sql("DELETE FROM items WHERE id IN (:ids)").param("ids", ids).update()
+
     fun delete(id: UUID): Boolean =
         jdbc.sql("DELETE FROM items WHERE id = :id").param("id", id).update() == 1
 
