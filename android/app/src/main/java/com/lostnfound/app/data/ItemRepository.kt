@@ -21,6 +21,8 @@ interface ItemRepository {
     suspend fun item(id: String): Item
     suspend fun create(request: CreateItemRequest): Item
     suspend fun delete(id: String)
+    /** Staff only; the server returns 403 for anyone else. */
+    suspend fun setCustody(id: String, custody: Custody): Item
     /** [jpeg] is already shrunk on the phone; the server re-encodes it anyway. */
     suspend fun addPhoto(itemId: String, jpeg: ByteArray): PhotoRef
     suspend fun deletePhoto(photoId: String)
@@ -54,6 +56,9 @@ class ApiItemRepository @Inject constructor(private val api: LostnFoundApi) : It
         if (!response.isSuccessful) throw HttpException(response)
         _changes.tryEmit(Unit)
     }
+
+    override suspend fun setCustody(id: String, custody: Custody): Item =
+        api.setCustody(id, SetCustodyRequest(custody)).also { _changes.tryEmit(Unit) }
 
     override suspend fun addPhoto(itemId: String, jpeg: ByteArray): PhotoRef {
         val part = MultipartBody.Part.createFormData("photo", "photo.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))

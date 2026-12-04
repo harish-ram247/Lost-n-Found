@@ -9,6 +9,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -84,7 +85,14 @@ data class CreateItemRequest(
 )
 
 @Serializable
-data class Me(val email: String, val displayName: String? = null, val role: String)
+data class Me(val email: String, val displayName: String? = null, val role: String) {
+    /** Security desk staff (admins count too). Only changes what the app shows: the server checks every request. */
+    val isStaff: Boolean get() = role == "STAFF" || role == "ADMIN"
+}
+
+/** Staff only: record where a found item is held. */
+@Serializable
+data class SetCustodyRequest(val custody: Custody)
 
 /** The backend's endpoints. Retrofit generates the HTTP code from these declarations. */
 interface LostnFoundApi {
@@ -107,6 +115,9 @@ interface LostnFoundApi {
 
     @POST("api/items")
     suspend fun create(@Body request: CreateItemRequest): Item
+
+    @PUT("api/items/{id}/custody")
+    suspend fun setCustody(@Path("id") id: String, @Body request: SetCustodyRequest): Item
 
     @DELETE("api/items/{id}")
     suspend fun delete(@Path("id") id: String): Response<Unit>

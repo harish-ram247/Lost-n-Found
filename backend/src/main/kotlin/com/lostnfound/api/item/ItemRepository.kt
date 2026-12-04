@@ -83,6 +83,17 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
             .orElse(null)
 
     /**
+     * Like findById, but locks the item row until the transaction ends. `OF i` locks only the
+     * item: PostgreSQL won't lock the nullable side of a LEFT JOIN, and places needn't be locked.
+     */
+    fun findByIdForUpdate(id: UUID): Item? =
+        jdbc.sql("$select WHERE i.id = :id FOR UPDATE OF i")
+            .param("id", id)
+            .query(mapper)
+            .optional()
+            .orElse(null)
+
+    /**
      * Open, unexpired items, newest first, using keyset pagination: instead of
      * "skip 40 rows" (OFFSET), ask for rows that come after the last one seen.
      * It stays fast on deep pages and never repeats or skips items when new ones arrive.
@@ -148,6 +159,13 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
 
     fun deleteAll(ids: Collection<UUID>): Int =
         if (ids.isEmpty()) 0 else jdbc.sql("DELETE FROM items WHERE id IN (:ids)").param("ids", ids).update()
+
+    /** Returns false if the item isn't there. Callers check type and status first. */
+    fun updateCustody(id: UUID, custody: Custody): Boolean =
+        jdbc.sql("UPDATE items SET custody = :custody WHERE id = :id")
+            .param("custody", custody.name)
+            .param("id", id)
+            .update() == 1
 
     fun delete(id: UUID): Boolean =
         jdbc.sql("DELETE FROM items WHERE id = :id").param("id", id).update() == 1

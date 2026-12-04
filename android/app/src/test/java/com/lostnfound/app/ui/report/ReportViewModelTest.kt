@@ -4,11 +4,14 @@ import com.lostnfound.app.data.Category
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.testing.FakeItemRepository
+import com.lostnfound.app.testing.FakeProfileRepository
 import com.lostnfound.app.testing.MainDispatcherRule
 import com.lostnfound.app.testing.uploader
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,7 +30,16 @@ class ReportViewModelTest {
     /** 3 Dec 2026, 15:30 in India. A fixed clock makes "today" and "now" predictable. */
     private val clock = Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), zone)
     private val repo = FakeItemRepository()
-    private val vm = ReportViewModel(repo, clock, uploader(repo))
+    private val profile = FakeProfileRepository()
+    // Lazy: the view model starts work when created, which must happen after MainDispatcherRule has run.
+    private val vm by lazy { ReportViewModel(repo, clock, uploader(repo), profile) }
+
+    /** A form for a staff member; the role is loaded when the form opens. */
+    private fun TestScope.staffForm(): ReportViewModel {
+        val staffVm = ReportViewModel(repo, clock, uploader(repo), FakeProfileRepository(role = "STAFF"))
+        advanceUntilIdle()
+        return staffVm
+    }
 
     private fun fillValidLostForm() {
         vm.setTitle("Blue water bottle")
@@ -60,22 +72,43 @@ class ReportViewModelTest {
     }
 
     @Test
-    fun `found items need custody`() = runTest(main.dispatcher) {
+    fun `a member's found item is always sent as with the finder`() = runTest(main.dispatcher) {
+        advanceUntilIdle()
+        assertFalse(vm.form.value.staff)
         fillValidLostForm()
         vm.setType(ItemType.FOUND)
+        vm.setCustody(Custody.AT_DESK) // ignored: only staff choose
         vm.submit(); advanceUntilIdle()
-        assertTrue(repo.created.isEmpty())
-        assertNotNull(vm.form.value.error)
+        assertEquals(Custody.WITH_FINDER, repo.created.single().custody)
+    }
 
-        vm.setCustody(Custody.AT_DESK)
-        vm.submit(); advanceUntilIdle()
-        assertEquals(Custody.AT_DESK, repo.created.single().custody)
+    @Test
+    fun `staff post found items as at the desk by default, and can choose`() = runTest(main.dispatcher) {
+        val staffVm = staffForm()
+        assertTrue(staffVm.form.value.staff)
+        staffVm.setTitle("Black umbrella")
+        staffVm.setDescription("Wooden handle")
+        staffVm.setCategory(Category.OTHER)
+        staffVm.setPlaceNote("Canteen")
+        staffVm.setType(ItemType.FOUND)
+        assertEquals(Custody.AT_DESK, staffVm.form.value.custody)
+
+        staffVm.setCustody(Custody.WITH_FINDER)
+        staffVm.submit(); advanceUntilIdle()
+        assertEquals(Custody.WITH_FINDER, repo.created.single().custody)
+    }
+
+    @Test
+    fun `if the role can't be loaded the form stays the member form`() = runTest(main.dispatcher) {
+        val offlineVm = ReportViewModel(repo, clock, uploader(repo), FakeProfileRepository(failing = true))
+        advanceUntilIdle()
+        assertFalse(offlineVm.form.value.staff)
     }
 
     @Test
     fun `switching back to lost clears custody`() {
         vm.setType(ItemType.FOUND)
-        vm.setCustody(Custody.WITH_FINDER)
+        assertEquals(Custody.WITH_FINDER, vm.form.value.custody)
         vm.setType(ItemType.LOST)
         assertNull(vm.form.value.custody)
     }

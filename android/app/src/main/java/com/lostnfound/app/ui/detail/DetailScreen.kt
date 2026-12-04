@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.data.MAX_PHOTOS
@@ -70,6 +72,10 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
                 error = state.error,
                 deleting = state.deleting,
                 photoBusy = state.photoBusy,
+                canManage = state.canManage,
+                canSetCustody = state.canSetCustody,
+                custodyBusy = state.custodyBusy,
+                onSetCustody = vm::setCustody,
                 onDelete = { confirming = true },
                 onAddPhoto = pickPhotos,
                 onRemovePhoto = vm::removePhoto,
@@ -109,6 +115,10 @@ private fun ItemDetails(
     error: String?,
     deleting: Boolean,
     photoBusy: Boolean,
+    canManage: Boolean,
+    canSetCustody: Boolean,
+    custodyBusy: Boolean,
+    onSetCustody: (Custody) -> Unit,
     onDelete: () -> Unit,
     onAddPhoto: () -> Unit,
     onRemovePhoto: (String) -> Unit,
@@ -118,12 +128,12 @@ private fun ItemDetails(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (item.photos.isNotEmpty() || item.mine) {
+        if (item.photos.isNotEmpty() || canManage) {
             PhotoRow(
                 photos = item.photos.mapIndexed { i, p -> PhotoTile(p.id, p.url(), "Photo ${i + 1} of ${item.title}") },
                 tileSize = 200.dp,
-                onRemove = if (item.mine) onRemovePhoto else null,
-                onAdd = if (item.mine && item.photos.size < MAX_PHOTOS) onAddPhoto else null,
+                onRemove = if (canManage) onRemovePhoto else null,
+                onAdd = if (canManage && item.photos.size < MAX_PHOTOS) onAddPhoto else null,
                 enabled = !photoBusy,
             )
             if (photoBusy) Text("Updating photos…", style = MaterialTheme.typography.bodySmall)
@@ -141,10 +151,30 @@ private fun ItemDetails(
         // Only the owner needs this; it tells them their data doesn't stay forever.
         if (item.mine) item.deletesAt?.let { Field("Deleted from the server", formatDate(it)) }
 
-        if (item.mine) {
+        if (canSetCustody) {
             HorizontalDivider()
-            Text("You posted this.", style = MaterialTheme.typography.bodyMedium)
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Text("Security desk", style = MaterialTheme.typography.titleSmall)
+            if (item.custody == Custody.AT_DESK) {
+                Text("Marked as held at the desk.", style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { onSetCustody(Custody.WITH_FINDER) }, enabled = !custodyBusy) {
+                    Text("Not at the desk after all")
+                }
+            } else {
+                Button(onClick = { onSetCustody(Custody.AT_DESK) }, enabled = !custodyBusy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (custodyBusy) "Saving…" else "Mark as handed in at the desk")
+                }
+            }
+        }
+
+        if (canManage) {
+            HorizontalDivider()
+            Text(
+                if (item.mine) "You posted this." else "You can remove this post as security desk staff.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (canManage) {
             OutlinedButton(onClick = onDelete, enabled = !deleting, modifier = Modifier.fillMaxWidth()) {
                 Text(if (deleting) "Deleting…" else "Delete report")
             }

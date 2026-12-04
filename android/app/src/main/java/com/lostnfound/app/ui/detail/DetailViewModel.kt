@@ -2,10 +2,14 @@ package com.lostnfound.app.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemRepository
+import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.data.MAX_PHOTOS
 import com.lostnfound.app.data.PhotoUploader
+import com.lostnfound.app.data.ProfileRepository
+import com.lostnfound.app.data.isStaff
 import com.lostnfound.app.data.userMessage
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -26,7 +30,17 @@ data class DetailUiState(
     val deleted: Boolean = false,
     /** Uploading or removing a photo. */
     val photoBusy: Boolean = false,
-)
+    /** Security desk staff: may change custody, and manage any item like its owner. */
+    val staff: Boolean = false,
+    /** Changing custody. */
+    val custodyBusy: Boolean = false,
+) {
+    /** The owner, or staff, may delete the item and change its photos. The server checks this too. */
+    val canManage: Boolean get() = item != null && (item.mine || staff)
+
+    /** Staff can record where an open found item is held. */
+    val canSetCustody: Boolean get() = staff && item?.type == ItemType.FOUND && item.status == "OPEN"
+}
 
 /**
  * The item id comes from the navigation key, which Hilt can't know at compile time.
@@ -37,6 +51,7 @@ class DetailViewModel @AssistedInject constructor(
     @Assisted private val itemId: String,
     private val repo: ItemRepository,
     private val uploader: PhotoUploader,
+    private val profile: ProfileRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -49,6 +64,10 @@ class DetailViewModel @AssistedInject constructor(
 
     init {
         load()
+        viewModelScope.launch {
+            val staff = profile.isStaff()
+            _state.update { it.copy(staff = staff) }
+        }
     }
 
     fun load() {
@@ -67,7 +86,7 @@ class DetailViewModel @AssistedInject constructor(
 
     fun addPhotos(uris: List<String>) {
         val item = _state.value.item ?: return
-        if (!item.mine || _state.value.photoBusy) return
+        if (!_state.value.canManage || _state.value.photoBusy) return
         val room = MAX_PHOTOS - item.photos.size
         if (room <= 0 || uris.isEmpty()) return
         _state.update { it.copy(photoBusy = true, error = null) }
@@ -82,7 +101,7 @@ class DetailViewModel @AssistedInject constructor(
 
     fun removePhoto(photoId: String) {
         val item = _state.value.item ?: return
-        if (!item.mine || _state.value.photoBusy) return
+        if (!_state.value.canManage || _state.value.photoBusy) return
         _state.update { it.copy(photoBusy = true, error = null) }
         viewModelScope.launch {
             try {
@@ -99,7 +118,7 @@ class DetailViewModel @AssistedInject constructor(
 
     fun delete() {
         val item = _state.value.item ?: return
-        if (!item.mine || _state.value.deleting) return
+        if (!_state.value.canManage || _state.value.deleting) return
         _state.update { it.copy(deleting = true, error = null) }
         viewModelScope.launch {
             try {
@@ -109,6 +128,24 @@ class DetailViewModel @AssistedInject constructor(
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(deleting = false, error = e.userMessage()) }
+            }
+        }
+    }
+
+    /** Staff: a finder handed the item in (AT_DESK), or undo that (WITH_FINDER). */
+    fun setCustody(custody: Custody) {
+        val st = _state.value
+        val item = st.item ?: return
+        if (!st.canSetCustody || st.custodyBusy || item.custody == custody) return
+        _state.update { it.copy(custodyBusy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val updated = repo.setCustody(item.id, custody)
+                _state.update { it.copy(custodyBusy = false, item = updated) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(custodyBusy = false, error = e.userMessage()) }
             }
         }
     }

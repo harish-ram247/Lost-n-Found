@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -45,6 +46,12 @@ class ItemController(private val service: ItemService) {
     @GetMapping("/{id}")
     fun get(user: AppUser, @PathVariable id: UUID): ItemResponse =
         service.responses(listOf(service.get(id)), user.id).single()
+
+    /** PUT, not POST: sending the same custody twice leaves the item the same. */
+    @Operation(summary = "Staff only: record where a found item is held (AT_DESK when handed in)")
+    @PutMapping("/{id}/custody")
+    fun setCustody(user: AppUser, @PathVariable id: UUID, @RequestBody req: SetCustodyRequest): ItemResponse =
+        service.responses(listOf(service.setCustody(user, id, req.custody)), user.id).single()
 
     @Operation(summary = "Delete your own item (staff can delete any)")
     @DeleteMapping("/{id}")

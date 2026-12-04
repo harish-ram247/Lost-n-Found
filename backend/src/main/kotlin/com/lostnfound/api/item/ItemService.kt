@@ -3,6 +3,7 @@ package com.lostnfound.api.item
 import com.lostnfound.api.config.CleanupProperties
 import com.lostnfound.api.config.ItemProperties
 import com.lostnfound.api.error.BadRequestException
+import com.lostnfound.api.error.ConflictException
 import com.lostnfound.api.error.ForbiddenException
 import com.lostnfound.api.error.NotFoundException
 import com.lostnfound.api.photo.PhotoService
@@ -36,6 +37,10 @@ class ItemService(
     @Transactional
     fun create(user: AppUser, req: CreateItemRequest): Item {
         validate(req)
+        // "At the security desk" sends people to the desk, so only the desk may say it (decision 0016).
+        if (req.custody == Custody.AT_DESK) {
+            user.requireStaff("Only security desk staff can post an item as at the desk. Choose WITH_FINDER.")
+        }
         val now = clock.instant()
         val id = items.insert(user.id, req, now, now.plus(Duration.ofDays(props.lifetimeDays)))
         return items.findById(id) ?: error("Item $id missing right after insert")
@@ -67,6 +72,20 @@ class ItemService(
         val photoIds = photos.photosFor(listOf(id))[id].orEmpty().map { it.id }
         items.delete(id) // photo rows go too (ON DELETE CASCADE)
         photos.deleteFilesAfterCommit(photoIds)
+    }
+
+    /**
+     * Desk staff record that a finder handed an item in (AT_DESK), or undo a mistake (WITH_FINDER).
+     * Lock the row so a delete or cleanup running at the same moment can't interleave.
+     */
+    @Transactional
+    fun setCustody(user: AppUser, id: UUID, custody: Custody): Item {
+        user.requireStaff("Only security desk staff can change where an item is held.")
+        val item = items.findByIdForUpdate(id) ?: throw NotFoundException("Item not found.")
+        if (item.type != ItemType.FOUND) throw BadRequestException("Only found items have custody.")
+        if (item.status != ItemStatus.OPEN) throw ConflictException("This item is ${item.status.name.lowercase()}; its custody can't change.")
+        if (item.custody != custody) items.updateCustody(id, custody)
+        return get(id)
     }
 
     /** Rules that need more than one field, or the database, to check. */

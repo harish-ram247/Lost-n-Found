@@ -2,13 +2,16 @@ package com.lostnfound.app.testing
 
 import com.lostnfound.app.data.Category
 import com.lostnfound.app.data.CreateItemRequest
+import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemPage
 import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.data.Me
 import com.lostnfound.app.data.PhotoCompressor
 import com.lostnfound.app.data.PhotoRef
 import com.lostnfound.app.data.PhotoUploader
+import com.lostnfound.app.data.ProfileRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -34,6 +37,8 @@ fun item(
     id: String,
     type: ItemType = ItemType.LOST,
     mine: Boolean = false,
+    custody: Custody? = if (type == ItemType.FOUND) Custody.WITH_FINDER else null,
+    status: String = "OPEN",
 ) = Item(
     id = id,
     type = type,
@@ -42,8 +47,8 @@ fun item(
     category = Category.OTHER,
     placeNote = "Library",
     eventTime = "2026-12-01T10:00:00Z",
-    custody = null,
-    status = "OPEN",
+    custody = custody,
+    status = status,
     createdAt = "2026-12-01T10:00:00Z",
     expiresAt = "2026-12-31T10:00:00Z",
     mine = mine,
@@ -108,6 +113,15 @@ class FakeItemRepository(var all: List<Item> = emptyList(), private val pageSize
         all = all.map { item -> item.copy(photos = item.photos.filterNot { it.id == photoId }) }
     }
 
+    val custodyChanges = mutableListOf<Pair<String, Custody>>()
+
+    override suspend fun setCustody(id: String, custody: Custody): Item {
+        maybeFail()
+        custodyChanges += id to custody
+        all = all.map { if (it.id == id) it.copy(custody = custody) else it }
+        return item(id)
+    }
+
     override suspend fun delete(id: String) {
         maybeFail()
         deleted += id
@@ -121,3 +135,11 @@ class FakePhotoCompressor : PhotoCompressor {
 }
 
 fun uploader(repo: FakeItemRepository) = PhotoUploader(FakePhotoCompressor(), repo)
+
+/** Answers /api/me with the given role; [failing] simulates no connection. */
+class FakeProfileRepository(var role: String = "MEMBER", var failing: Boolean = false) : ProfileRepository {
+    override suspend fun me(): Me {
+        if (failing) throw IOException("offline")
+        return Me(email = "test@campus.test", role = role)
+    }
+}

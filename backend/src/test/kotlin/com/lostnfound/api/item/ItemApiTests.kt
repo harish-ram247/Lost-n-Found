@@ -60,7 +60,7 @@ class ItemApiTests {
         "category" to "BOTTLE",
         "placeNote" to "Library, 2nd floor",
         "eventTime" to Instant.now().minus(2, ChronoUnit.HOURS).toString(),
-        "custody" to "AT_DESK",
+        "custody" to "WITH_FINDER",
     )
 
     private fun createItem(uid: String, body: Map<String, Any?> = foundItem()): String {

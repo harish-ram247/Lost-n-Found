@@ -27,6 +27,14 @@ data class AppUser(
     val role: Role,
 ) {
     val isStaffOrAdmin: Boolean get() = role == Role.STAFF || role == Role.ADMIN
+
+    /**
+     * Stops the request with 403 unless this user is staff or admin. The role is read from
+     * the database on every request, so removing someone's role takes effect at once.
+     */
+    fun requireStaff(message: String) {
+        if (!isStaffOrAdmin) throw ForbiddenException(message)
+    }
 }
 
 @Repository

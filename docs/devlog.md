@@ -25,6 +25,62 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-04 · Phase 2: staff role
+
+**Did:**
+- Merged the OpenAPI PR after CI passed on the second attempt (see Broke below).
+- Branch `phase-2/staff-role`. Recorded [0016](decisions/0016-staff-role-and-desk-custody.md).
+- `V5__role_changes.sql`: a `role_changes` table, and a trigger that records every change to `users.role` with who, why and when.
+- `scripts/set-role.ps1`: grants or removes a role in one transaction; `-List` shows roles and recent changes.
+- Server:
+  - `AppUser.requireStaff()`.
+  - Members get 403 for posting an item as `AT_DESK`.
+  - New `PUT /api/items/{id}/custody` for staff. It locks the item row, accepts only open found items (400 for lost, 409 for closed), and is idempotent.
+- App:
+  - Report and detail screens ask `/api/me` for the role.
+  - Staff get the custody choice (defaulting to at the desk), a "Mark as handed in at the desk" button with an undo, and delete and photo controls on any item.
+  - Members see a short note instead of the custody choice.
+
+**Decided:**
+- Only staff can say an item is at the desk, because people walk there on the strength of that label.
+- The trigger, not the script, writes the audit, so even manual SQL is recorded.
+- The app doesn't cache the role, so a granted or removed role shows the next time a screen opens.
+
+**Broke / stuck:**
+- The OpenAPI PR's backend CI failed: Maven Central answered **429 Too Many Requests** to GitHub's runner while downloading the new springdoc library. The same commit built from a fresh clone here. Logs need a GitHub sign-in; once signed in, I read the log and re-ran the job, which passed.
+- New Android tests failed with nothing posted. The test class created the view model as a field, before `MainDispatcherRule` installed the test main dispatcher, and the view model now starts loading the role as soon as it's created. Fixed by creating it lazily.
+- `FOR UPDATE` on a query with a `LEFT JOIN` needs `FOR UPDATE OF i`. PostgreSQL won't lock the nullable side of an outer join.
+
+**Verified:**
+- 54 backend tests pass; 10 are new in `StaffApiTests`. They cover:
+  - members can't post or mark items as at the desk;
+  - staff and admins can;
+  - removing the role blocks the next request made with the same token;
+  - role changes are recorded, and same-role updates are skipped;
+  - a manual SQL change is still recorded.
+- Mutation check: with the staff check removed from item creation, "members can't post an item as at the desk" fails.
+- 35 Android unit tests pass (6 new), and the debug build works.
+- Docker: V5 applied. The script made my account STAFF, recorded a reason containing `;` and `'` exactly as typed, listed the change, and refused an email that has never signed in.
+- On the phone (A009P):
+  - As staff, both found items posted as at the desk by default.
+  - Marking as handed in and the undo both worked.
+  - After switching back to MEMBER with the script, the custody choice and the Security desk buttons were gone.
+  - Both role changes were in `role_changes`.
+  - No crashes or server errors.
+- The `adb reverse` tunnel dropped once after installing the app ("Can't reach the server"); running it again fixed it.
+
+**Learned:**
+- Authorization belongs on the server, checked per request against current data. App buttons are for clarity only.
+- `set_config(name, value, true)` lasts only until the transaction ends. A plain `SET` would stay on a pooled connection and leak into the next user's requests.
+- psql's `:'var'` quotes values safely. Passing them as environment variables avoids PowerShell's quoting rules altogether.
+- CI can fail for reasons outside the code: read the log before changing anything.
+
+**Next:**
+- Optional: record who changed an item's custody and when, if Phase 3 handovers need it.
+- Remaining Phase 2: FCM (needs Cloud Messaging switched on and a service-account key) and the optional Room cache.
+
+---
+
 ## 2026-12-04 · Phase 2: OpenAPI docs
 
 **Did:**

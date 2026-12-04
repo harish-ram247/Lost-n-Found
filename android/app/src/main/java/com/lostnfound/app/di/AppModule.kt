@@ -4,10 +4,12 @@ import com.google.firebase.auth.FirebaseAuth
 import com.lostnfound.app.BuildConfig
 import com.lostnfound.app.data.AndroidPhotoCompressor
 import com.lostnfound.app.data.ApiItemRepository
+import com.lostnfound.app.data.ApiProfileRepository
 import com.lostnfound.app.data.AuthTokenInterceptor
 import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.LostnFoundApi
 import com.lostnfound.app.data.PhotoCompressor
+import com.lostnfound.app.data.ProfileRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -70,6 +72,9 @@ abstract class RepositoryModule {
     /** Whenever something asks for an ItemRepository, give it the real API one. */
     @Binds
     abstract fun itemRepository(impl: ApiItemRepository): ItemRepository
+
+    @Binds
+    abstract fun profileRepository(impl: ApiProfileRepository): ProfileRepository
 
     @Binds
     abstract fun photoCompressor(impl: AndroidPhotoCompressor): PhotoCompressor

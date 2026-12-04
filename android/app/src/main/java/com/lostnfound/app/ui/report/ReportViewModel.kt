@@ -9,6 +9,8 @@ import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.data.MAX_PHOTOS
 import com.lostnfound.app.data.PhotoUploader
+import com.lostnfound.app.data.ProfileRepository
+import com.lostnfound.app.data.isStaff
 import com.lostnfound.app.data.userMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -31,7 +33,10 @@ data class ReportForm(
     val placeNote: String = "",
     /** The day it was lost or found, in the phone's time zone. */
     val date: LocalDate,
+    /** Only staff choose custody; a member's found item is always WITH_FINDER (decision 0016). */
     val custody: Custody? = null,
+    /** Security desk staff see the custody choice. Loaded from the server when the form opens. */
+    val staff: Boolean = false,
     /** Picked photos (content:// addresses), uploaded after the item is created. */
     val photos: List<String> = emptyList(),
     val submitting: Boolean = false,
@@ -50,16 +55,26 @@ class ReportViewModel @Inject constructor(
     private val repo: ItemRepository,
     private val clock: Clock,
     private val uploader: PhotoUploader,
+    private val profile: ProfileRepository,
 ) : ViewModel() {
 
     private val _form = MutableStateFlow(ReportForm(date = LocalDate.now(clock)))
     val form: StateFlow<ReportForm> = _form.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            if (profile.isStaff()) {
+                // Staff mostly post items handed in at the desk, so that's the default.
+                _form.update { it.copy(staff = true, custody = if (it.type == ItemType.FOUND) Custody.AT_DESK else null) }
+            }
+        }
+    }
+
     val today: LocalDate get() = LocalDate.now(clock)
 
     fun setType(type: ItemType) = _form.update {
         // Custody only applies to found items; the server rejects it on lost ones.
-        it.copy(type = type, custody = if (type == ItemType.FOUND) it.custody else null, error = null)
+        it.copy(type = type, custody = if (type == ItemType.FOUND) it.custody ?: defaultCustody(it.staff) else null, error = null)
     }
 
     fun setTitle(v: String) = _form.update { it.copy(title = v.take(MAX_TITLE), error = null) }
@@ -67,7 +82,9 @@ class ReportViewModel @Inject constructor(
     fun setCategory(v: Category) = _form.update { it.copy(category = v, error = null) }
     fun setPlaceNote(v: String) = _form.update { it.copy(placeNote = v.take(MAX_PLACE), error = null) }
     fun setDate(v: LocalDate) = _form.update { it.copy(date = v, error = null) }
-    fun setCustody(v: Custody) = _form.update { it.copy(custody = v, error = null) }
+    fun setCustody(v: Custody) = _form.update { if (it.staff) it.copy(custody = v, error = null) else it }
+
+    private fun defaultCustody(staff: Boolean) = if (staff) Custody.AT_DESK else Custody.WITH_FINDER
 
     fun addPhotos(uris: List<String>) = _form.update {
         it.copy(photos = (it.photos + uris).distinct().take(MAX_PHOTOS), error = null)
@@ -93,7 +110,11 @@ class ReportViewModel @Inject constructor(
                         category = f.category!!,
                         placeNote = f.placeNote.trim(),
                         eventTime = eventTime(f.date).toString(),
-                        custody = if (f.type == ItemType.FOUND) f.custody else null,
+                        custody = when {
+                            f.type == ItemType.LOST -> null
+                            f.staff -> f.custody
+                            else -> Custody.WITH_FINDER // the server refuses AT_DESK from members
+                        },
                     ),
                 )
                 // The item exists now. Photo failures don't undo it; they're reported instead.
@@ -125,7 +146,7 @@ class ReportViewModel @Inject constructor(
         f.placeNote.isBlank() -> "Say where it was ${if (f.type == ItemType.LOST) "lost" else "found"}."
         f.date.isAfter(today) -> "The date can't be in the future."
         f.date.isBefore(today.minusDays(MAX_DAYS_BACK)) -> "Only items from the last $MAX_DAYS_BACK days can be reported."
-        f.type == ItemType.FOUND && f.custody == null -> "Say who has the item now."
+        f.type == ItemType.FOUND && f.staff && f.custody == null -> "Say who has the item now."
         else -> null
     }
 

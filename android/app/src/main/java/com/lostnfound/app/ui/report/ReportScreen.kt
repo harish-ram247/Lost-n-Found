@@ -164,13 +164,20 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit, onCreated: (String) ->
                 Text("When: " + if (form.date == vm.today) "Today" else form.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
             }
 
-            if (form.type == ItemType.FOUND) {
+            if (form.type == ItemType.FOUND && form.staff) {
                 Text("Where is it now?", style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Custody.entries.forEach { c ->
                         FilterChip(selected = form.custody == c, onClick = { vm.setCustody(c) }, label = { Text(c.label) })
                     }
                 }
+            } else if (form.type == ItemType.FOUND) {
+                Text(
+                    "Keep it safe until the owner claims it. If you hand it in at the security desk instead, " +
+                        "the desk will mark it as handed in.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             form.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

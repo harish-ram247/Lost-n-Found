@@ -52,6 +52,9 @@ data class CreateItemRequest(
     val custody: Custody? = null,
 )
 
+/** Staff only: where a found item is now held. */
+data class SetCustodyRequest(val custody: Custody)
+
 data class PlaceRef(val id: UUID, val name: String)
 
 /**

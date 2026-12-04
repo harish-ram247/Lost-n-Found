@@ -37,7 +37,7 @@ class OpenApiTests {
         assertEquals(
             setOf(
                 "/api/me", "/api/me/items", "/api/places",
-                "/api/items", "/api/items/{id}", "/api/items/{itemId}/photos", "/api/photos/{id}",
+                "/api/items", "/api/items/{id}", "/api/items/{id}/custody", "/api/items/{itemId}/photos", "/api/photos/{id}",
             ),
             paths,
         )
