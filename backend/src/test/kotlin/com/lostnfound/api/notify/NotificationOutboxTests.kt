@@ -63,6 +63,8 @@ class NotificationOutboxTests {
             .containsEntry("notificationId", id.toString())
             .containsEntry("type", "CLAIM_RECEIVED")
             .containsEntry("itemId", "i1")
+        // The tag makes Android replace, not repeat, a notification that arrives twice
+        assertThat(sender.sent.map { it.second.tag }.toSet()).containsExactly(id.toString())
         assertThat(row(id)["push_status"]).isEqualTo("SENT")
 
         assertThat(job.run().total).isEqualTo(0)

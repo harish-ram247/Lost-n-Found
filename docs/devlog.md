@@ -25,6 +25,52 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 3: notification list
+
+**Did:**
+- Merged the claims slice (`66d34ac`) after all three CI jobs passed. New branch `phase-3/notifications`. Recorded [0020](decisions/0020-notification-list-and-dedup.md).
+- `V8__notification_reads.sql`: `notifications.read_at`, an index of unread rows per user, and one on `created_at`.
+- Server:
+  - `GET /api/me/notifications` (newest 50, plus `unreadCount`);
+  - `POST /api/me/notifications/read {ids}` (only your own, repeatable);
+  - each push now carries `android.notification.tag` = the notification ID;
+  - the nightly cleanup deletes notifications more than 30 days old.
+- App:
+  - a bell with an unread badge in the feed, refreshed whenever the app comes to the front and when a push arrives while it's open, and cleared at sign-out;
+  - a Notifications screen that marks what it shows as read, and opens the item when a row is tapped;
+  - foreground notifications use the same tag.
+
+**Decided:**
+- The outbox rows are the inbox: one table, so "sent" and "listed" can't disagree.
+- De-duplicate with the Android notification tag. It works even when Android shows the push itself and our code doesn't run, which de-duplication in app code alone can't.
+- Fetch on resume, not just at cold start.
+
+**Broke / stuck:**
+- Nothing.
+
+**Verified:**
+- 105 backend tests pass (6 new). They cover:
+  - only your own notifications are listed, newest first, with the count;
+  - mark read is repeatable and can't touch others' notifications;
+  - bad limits and ID lists are refused;
+  - 30-day retention;
+  - the tag in the FCM request and from the outbox.
+- 62 Android unit tests pass (6 new): marking shown notifications read, no duplicates, nothing to mark, a failed mark staying quiet, offline then retry, and the badge clearing.
+- `assembleDebug` builds; V8 applied to the dev database.
+- On the phone (A009P): this morning's two claim notifications, never pushed (`NO_DEVICE`), showed up in the list.
+  - A saw "New claim" (marked read at 07:46:24); B saw "Claim approved" (marked read at 07:47:06).
+  - The badge cleared after opening the list.
+  - This closes the gap the claims phone test found.
+- Not yet seen: a real duplicate push being replaced by its tag. It's covered by tests of the request shape; FCM rarely delivers twice on demand.
+
+**Learned:**
+- When the OS displays something on your behalf, de-duplication has to be in the message itself (the tag), not in your code.
+
+**Next:**
+- Grouped claim alerts for finders.
+
+---
+
 ## 2026-12-05 · Phase 3: claims and the notification outbox
 
 **Did:**

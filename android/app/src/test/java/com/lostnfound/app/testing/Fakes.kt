@@ -1,6 +1,11 @@
 package com.lostnfound.app.testing
 
+import com.lostnfound.app.data.AppNotification
 import com.lostnfound.app.data.Category
+import com.lostnfound.app.data.NotificationList
+import com.lostnfound.app.data.NotificationRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.lostnfound.app.data.Claim
 import com.lostnfound.app.data.ClaimRepository
 import com.lostnfound.app.data.ClaimStatus
@@ -226,5 +231,48 @@ class FakeClaimRepository(
         calls += "withdraw:$claimId"
         maybeFail()
         return set(claimId, ClaimStatus.WITHDRAWN)
+    }
+}
+
+fun notification(id: String, read: Boolean = false, itemId: String? = "item-1") = AppNotification(
+    id = id,
+    type = "CLAIM_RECEIVED",
+    title = "New claim",
+    body = "Someone says it's theirs.",
+    data = itemId?.let { mapOf("itemId" to it) } ?: emptyMap(),
+    createdAt = "2026-12-05T10:00:00Z",
+    read = read,
+)
+
+/** An in-memory NotificationRepository: a list the server would return, and the read marks it gets. */
+class FakeNotificationRepository(var all: List<AppNotification> = emptyList()) : NotificationRepository {
+
+    var failNext: Exception? = null
+    var failMarkRead = false
+    val markedRead = mutableListOf<List<String>>()
+    private val _unread = MutableStateFlow(0)
+    override val unreadCount: StateFlow<Int> = _unread
+
+    private fun count() = all.distinctBy { it.id }.count { !it.read }
+
+    override suspend fun list(): NotificationList {
+        failNext?.let { failNext = null; throw it }
+        return NotificationList(count(), all).also { _unread.value = it.unreadCount }
+    }
+
+    override suspend fun markRead(ids: List<String>) {
+        if (failMarkRead) throw IOException("offline")
+        if (ids.isEmpty()) return
+        markedRead += ids
+        all = all.map { if (it.id in ids) it.copy(read = true) else it }
+        _unread.value = count()
+    }
+
+    override suspend fun refreshUnread() {
+        _unread.value = count()
+    }
+
+    override fun clear() {
+        _unread.value = 0
     }
 }

@@ -2,6 +2,7 @@ package com.lostnfound.api.cleanup
 
 import com.lostnfound.api.config.CleanupProperties
 import com.lostnfound.api.item.ItemRepository
+import com.lostnfound.api.notify.NotificationInboxRepository
 import com.lostnfound.api.photo.PhotoService
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -24,6 +25,7 @@ class ExpiredItemCleanup(
     private val tx: TransactionTemplate,
     private val props: CleanupProperties,
     private val clock: Clock,
+    private val notifications: NotificationInboxRepository,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -33,7 +35,15 @@ class ExpiredItemCleanup(
     fun scheduledRun() {
         val result = run()
         log.info("Expired-item cleanup deleted {} items and {} photos", result.items, result.photos)
+        log.info("Deleted {} notifications older than {} days", deleteOldNotifications(), props.notificationDays)
     }
+
+    /**
+     * Notifications are kept [CleanupProperties.notificationDays] days (decision 0020): long enough to
+     * read after a holiday, short enough not to keep a history of everyone's claims.
+     */
+    fun deleteOldNotifications(): Int =
+        notifications.deleteCreatedBefore(clock.instant().minus(Duration.ofDays(props.notificationDays)))
 
     fun run(batchSize: Int = props.batchSize): Result {
         val cutoff = clock.instant().minus(Duration.ofDays(props.graceDays))

@@ -12,6 +12,7 @@ import com.google.firebase.messaging.RemoteMessage
 import com.lostnfound.app.MainActivity
 import com.lostnfound.app.R
 import com.lostnfound.app.data.DeviceRegistrar
+import com.lostnfound.app.data.NotificationRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ import javax.inject.Inject
 class PushService : FirebaseMessagingService() {
 
     @Inject lateinit var registrar: DeviceRegistrar
+    @Inject lateinit var notifications: NotificationRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -41,7 +43,10 @@ class PushService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val n = message.notification ?: return // data-only messages: nothing to show yet
-        show(this, n.title ?: getString(R.string.app_name), n.body.orEmpty())
+        // Same tag as the server gives Android in the background: a repeat replaces, not adds (decision 0020)
+        show(this, n.title ?: getString(R.string.app_name), n.body.orEmpty(), tag = message.data["notificationId"])
+        // The app is open: bring the bell's badge up to date
+        scope.launch { notifications.refreshUnread() }
     }
 
     override fun onDestroy() {
@@ -61,7 +66,8 @@ class PushService : FirebaseMessagingService() {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
 
-        fun show(context: Context, title: String, body: String) {
+        /** [tag]: the notification's ID. A second notification with the same tag replaces the first. */
+        fun show(context: Context, title: String, body: String, tag: String? = null) {
             val manager = NotificationManagerCompat.from(context)
             // Android 13+: nothing to do without the permission (the user said no, or wasn't asked yet)
             if (!manager.areNotificationsEnabled()) return
@@ -79,7 +85,8 @@ class PushService : FirebaseMessagingService() {
                 .setAutoCancel(true)
                 .build()
             try {
-                manager.notify(System.currentTimeMillis().toInt(), notification)
+                if (tag != null) manager.notify(tag, 0, notification)
+                else manager.notify(System.currentTimeMillis().toInt(), notification)
             } catch (e: SecurityException) {
                 // Permission withdrawn between the check and here
             }

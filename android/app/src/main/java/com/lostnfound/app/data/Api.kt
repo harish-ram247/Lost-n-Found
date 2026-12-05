@@ -141,6 +141,27 @@ data class CreateClaimRequest(val answer: String)
 @Serializable
 data class RejectClaimRequest(val note: String? = null)
 
+// --- Notifications (backend/.../notify/NotificationInbox.kt, decision 0020) ---
+
+@Serializable
+data class AppNotification(
+    /** The same ID travels in the push; the list never shows one twice. */
+    val id: String,
+    val type: String,
+    val title: String,
+    val body: String,
+    /** e.g. itemId, claimId */
+    val data: Map<String, String> = emptyMap(),
+    val createdAt: String,
+    val read: Boolean,
+)
+
+@Serializable
+data class NotificationList(val unreadCount: Int, val notifications: List<AppNotification>)
+
+@Serializable
+data class MarkReadRequest(val ids: List<String>)
+
 /** The backend's endpoints. Retrofit generates the HTTP code from these declarations. */
 interface LostnFoundApi {
 
@@ -194,4 +215,10 @@ interface LostnFoundApi {
 
     @POST("api/claims/{id}/withdraw")
     suspend fun withdrawClaim(@Path("id") claimId: String): Claim
+
+    @GET("api/me/notifications")
+    suspend fun notifications(@Query("limit") limit: Int): NotificationList
+
+    @POST("api/me/notifications/read")
+    suspend fun markNotificationsRead(@Body request: MarkReadRequest): Response<Unit>
 }

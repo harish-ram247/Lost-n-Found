@@ -5,6 +5,11 @@ data class PushMessage(
     val title: String,
     val body: String,
     val data: Map<String, String> = emptyMap(),
+    /**
+     * Android replaces a shown notification that has the same tag instead of adding another.
+     * The outbox uses the notification ID, so a retried send never shows twice (decision 0020).
+     */
+    val tag: String? = null,
 )
 
 sealed interface SendResult {

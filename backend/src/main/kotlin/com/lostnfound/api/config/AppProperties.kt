@@ -25,6 +25,8 @@ data class CleanupProperties(
     val graceDays: Long = 7,
     /** Items deleted per transaction. */
     val batchSize: Int = 100,
+    /** Days a notification is kept, read or not (decision 0020). */
+    val notificationDays: Long = 30,
 )
 
 @ConfigurationProperties("app.items")

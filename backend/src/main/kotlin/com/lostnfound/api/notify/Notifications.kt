@@ -193,6 +193,7 @@ class NotificationOutboxJob(
             title = n.title,
             body = n.body,
             data = n.data + mapOf("notificationId" to n.id.toString(), "type" to n.type.name),
+            tag = n.id.toString(),
         )
         var sent = 0
         var gone = 0

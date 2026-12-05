@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -32,6 +33,8 @@ import com.lostnfound.app.ui.detail.DetailScreen
 import com.lostnfound.app.ui.detail.DetailViewModel
 import com.lostnfound.app.ui.feed.FeedScreen
 import com.lostnfound.app.ui.mine.MyItemsScreen
+import com.lostnfound.app.ui.notifications.NotificationsScreen
+import com.lostnfound.app.ui.notifications.UnreadViewModel
 import com.lostnfound.app.ui.report.ReportScreen
 import kotlinx.serialization.Serializable
 
@@ -41,29 +44,41 @@ import kotlinx.serialization.Serializable
 @Serializable data object ReportKey : NavKey
 @Serializable data object MyItemsKey : NavKey
 @Serializable data object MyClaimsKey : NavKey
+@Serializable data object NotificationsKey : NavKey
 @Serializable data class DetailKey(val itemId: String) : NavKey
 
 /** Picks the top-level screen from the sign-in state. */
 @Composable
-fun AppRoot(authVm: AuthViewModel = hiltViewModel()) {
+fun AppRoot(authVm: AuthViewModel = hiltViewModel(), unreadVm: UnreadViewModel = hiltViewModel()) {
     val auth by authVm.authState.collectAsStateWithLifecycle()
     when (val state = auth) {
         AuthState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
-        AuthState.SignedOut -> SignInScreen(authVm)
+        AuthState.SignedOut -> {
+            // The next person on this phone mustn't see the previous account's badge
+            LaunchedEffect(Unit) { unreadVm.clear() }
+            SignInScreen(authVm)
+        }
         is AuthState.NeedsVerification -> VerifyEmailScreen(state.email, authVm)
         is AuthState.SignedIn -> {
             // Once per sign-in or app start: register for notifications, and ask permission on Android 13+
             LaunchedEffect(state.email) { authVm.registerDevice() }
             AskNotificationPermission()
-            SignedInApp(onSignOut = authVm::signOut)
+            // Each time the app comes to the front (including when it opens), fetch the unread count,
+            // so notifications whose push never arrived are still noticed (decision 0020).
+            LifecycleResumeEffect(state.email) {
+                unreadVm.refresh()
+                onPauseOrDispose { }
+            }
+            val unread by unreadVm.unread.collectAsStateWithLifecycle()
+            SignedInApp(unread = unread, onSignOut = authVm::signOut)
         }
     }
 }
 
 @Composable
-private fun SignedInApp(onSignOut: () -> Unit) {
+private fun SignedInApp(unread: Int, onSignOut: () -> Unit) {
     val backStack = rememberNavBackStack(FeedKey)
     fun back() {
         if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
@@ -85,6 +100,8 @@ private fun SignedInApp(onSignOut: () -> Unit) {
                     onReport = { backStack.add(ReportKey) },
                     onMyItems = { backStack.add(MyItemsKey) },
                     onMyClaims = { backStack.add(MyClaimsKey) },
+                    unread = unread,
+                    onNotifications = { backStack.add(NotificationsKey) },
                     onSignOut = onSignOut,
                 )
             }
@@ -101,6 +118,13 @@ private fun SignedInApp(onSignOut: () -> Unit) {
             }
             entry<MyItemsKey> {
                 MyItemsScreen(
+                    vm = hiltViewModel(),
+                    onBack = ::back,
+                    onOpenItem = { id -> backStack.add(DetailKey(id)) },
+                )
+            }
+            entry<NotificationsKey> {
+                NotificationsScreen(
                     vm = hiltViewModel(),
                     onBack = ::back,
                     onOpenItem = { id -> backStack.add(DetailKey(id)) },

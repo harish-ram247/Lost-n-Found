@@ -34,7 +34,10 @@ class FcmPushSender(
                 "android" to mapOf(
                     // High priority wakes the phone promptly; fine for messages people are waiting for.
                     "priority" to "HIGH",
-                    "notification" to mapOf("channel_id" to CHANNEL_ID),
+                    "notification" to listOfNotNull(
+                        "channel_id" to CHANNEL_ID,
+                        message.tag?.let { "tag" to it },
+                    ).toMap(),
                 ),
             ),
         )

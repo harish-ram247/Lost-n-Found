@@ -199,7 +199,7 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 
 - [x] Claim state machine and verification question. ([0018](docs/decisions/0018-claim-state-machine.md); desk staff decide items at the desk.)
 - [x] Notification outbox: write notifications in the same transaction as the event; a background job sends, retries and records them. ([0019](docs/decisions/0019-notification-outbox.md))
-- [ ] App fetches unread notifications on open and ignores duplicates by ID.
+- [x] App fetches unread notifications on open and ignores duplicates by ID. ([0020](docs/decisions/0020-notification-list-and-dedup.md): list from the outbox rows, duplicates replaced by tag.)
 - [ ] Notify the finder of a new claim (grouped after the first), and the claimant of the decision.
 - [x] Claim limits: per user per day, per item pending, no re-claim after rejection, temporary block after repeated rejections.
 - [x] Test: a crash between saving a claim and sending its notification loses nothing.

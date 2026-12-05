@@ -5,6 +5,8 @@ import com.lostnfound.app.BuildConfig
 import com.lostnfound.app.data.AndroidPhotoCompressor
 import com.lostnfound.app.data.ApiClaimRepository
 import com.lostnfound.app.data.ApiItemRepository
+import com.lostnfound.app.data.ApiNotificationRepository
+import com.lostnfound.app.data.NotificationRepository
 import com.lostnfound.app.data.ClaimRepository
 import com.lostnfound.app.data.ApiProfileRepository
 import com.lostnfound.app.data.AuthTokenInterceptor
@@ -91,6 +93,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun claimRepository(impl: ApiClaimRepository): ClaimRepository
+
+    @Binds
+    abstract fun notificationRepository(impl: ApiNotificationRepository): NotificationRepository
 
     @Binds
     abstract fun profileRepository(impl: ApiProfileRepository): ProfileRepository

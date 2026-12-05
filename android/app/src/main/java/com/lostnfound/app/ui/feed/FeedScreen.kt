@@ -9,6 +9,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -34,6 +37,8 @@ fun FeedScreen(
     onReport: () -> Unit,
     onMyItems: () -> Unit,
     onMyClaims: () -> Unit,
+    unread: Int,
+    onNotifications: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     val list by vm.list.collectAsStateWithLifecycle()
@@ -43,6 +48,14 @@ fun FeedScreen(
             TopAppBar(
                 title = { Text("LostnFound") },
                 actions = {
+                    IconButton(onClick = onNotifications) {
+                        BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
+                            Icon(
+                                Icons.Filled.Notifications,
+                                contentDescription = if (unread > 0) "Notifications, $unread unread" else "Notifications",
+                            )
+                        }
+                    }
                     IconButton(onClick = onMyClaims) {
                         Icon(Icons.Filled.Inventory2, contentDescription = "My claims")
                     }

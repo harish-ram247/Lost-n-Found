@@ -43,9 +43,19 @@ class FcmPushSenderTest {
             .andExpect(jsonPath("$.message.notification.title").value("Title"))
             .andExpect(jsonPath("$.message.data.type").value("TEST"))
             .andExpect(jsonPath("$.message.android.notification.channel_id").value(FcmPushSender.CHANNEL_ID))
+            .andExpect(jsonPath("$.message.android.notification.tag").doesNotExist())
             .andRespond(withSuccess("""{"name":"projects/demo-project/messages/1"}""", MediaType.APPLICATION_JSON))
 
         assertThat(sender.send("device-1", message)).isEqualTo(SendResult.Sent)
+        server.verify()
+    }
+
+    @Test
+    fun `a tagged message carries the tag, so a repeat replaces the shown notification`() {
+        server.expect(requestTo("https://fcm.googleapis.com/v1/projects/demo-project/messages:send"))
+            .andExpect(jsonPath("$.message.android.notification.tag").value("n-42"))
+            .andRespond(withSuccess("""{"name":"projects/demo-project/messages/2"}""", MediaType.APPLICATION_JSON))
+        assertThat(sender.send("device-1", message.copy(tag = "n-42"))).isEqualTo(SendResult.Sent)
         server.verify()
     }
 

@@ -35,6 +35,8 @@ app:
     cron: "0 30 3 * * *"   # 03:30 every day
     zone: Asia/Kolkata
     grace-days: 7
+    # Notifications (the in-app list) are deleted this many days after they were created (decision 0020)
+    notification-days: 30
     batch-size: 100
   photos:
     # Folder for photo files. In Docker this is a volume (docker-compose.yml).

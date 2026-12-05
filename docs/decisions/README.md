@@ -25,6 +25,7 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0017](0017-push-notifications-fcm.md) | Push notifications: FCM addressed by installation ID, sent from the API over HTTP v1 | Accepted | 2026-12-04 |
 | [0018](0018-claim-state-machine.md) | Claims: a four-state machine, a finder's question, and desk staff decide items at the desk | Accepted | 2026-12-05 |
 | [0019](0019-notification-outbox.md) | Notification outbox: saved with the event, sent by a polling job with leases and backoff | Accepted | 2026-12-05 |
+| [0020](0020-notification-list-and-dedup.md) | Notification list: the outbox rows are the inbox, duplicates replaced by tag, kept 30 days | Accepted | 2026-12-05 |
 
 ## Rules
 
