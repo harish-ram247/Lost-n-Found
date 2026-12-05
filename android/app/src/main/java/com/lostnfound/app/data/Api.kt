@@ -70,6 +70,8 @@ data class Item(
     /** FOUND items: what a claimant must answer. */
     val claimQuestion: String? = null,
     val photos: List<PhotoRef> = emptyList(),
+    /** Hidden after several reports until staff review it (decision 0022). Only its poster and staff see it. */
+    val hidden: Boolean = false,
 )
 
 @Serializable
@@ -88,9 +90,17 @@ data class CreateItemRequest(
 )
 
 @Serializable
-data class Me(val email: String, val displayName: String? = null, val role: String) {
+data class Me(
+    val email: String,
+    val displayName: String? = null,
+    val role: String,
+    /** Set while the account is blocked (decision 0022): it can browse but not post, claim or report. */
+    val blockedUntil: String? = null,
+    val blockedReason: String? = null,
+) {
     /** Security desk staff (admins count too). Only changes what the app shows: the server checks every request. */
     val isStaff: Boolean get() = role == "STAFF" || role == "ADMIN"
+    val isBlocked: Boolean get() = blockedUntil != null
 }
 
 /** Staff only: record where a found item is held. */
@@ -162,6 +172,51 @@ data class NotificationList(val unreadCount: Int, val notifications: List<AppNot
 @Serializable
 data class MarkReadRequest(val ids: List<String>)
 
+// --- Reports and the staff screen (backend/.../moderation/ModerationModel.kt, decision 0022) ---
+
+enum class ReportReason(val label: String) {
+    SPAM("Spam or advertising"),
+    OFFENSIVE("Offensive"),
+    FAKE("Not a real lost or found item"),
+    PERSONAL_INFO("Shows someone's personal details"),
+    OTHER("Something else"),
+}
+
+@Serializable
+data class CreateReportRequest(val reason: ReportReason, val note: String? = null)
+
+@Serializable
+data class ReportSummary(val reason: ReportReason, val note: String? = null, val createdAt: String)
+
+@Serializable
+data class UserRef(val id: String, val email: String)
+
+@Serializable
+data class ReportedItem(val item: Item, val postedBy: UserRef, val reports: List<ReportSummary>)
+
+@Serializable
+data class ReportQueue(val items: List<ReportedItem>)
+
+@Serializable
+data class AdminUser(
+    val id: String,
+    val email: String,
+    val displayName: String? = null,
+    val role: String,
+    val blockedUntil: String? = null,
+    val blockedReason: String? = null,
+    val recentRejectedClaims: Int,
+    val openReportsAgainst: Int,
+) {
+    val isStaff: Boolean get() = role == "STAFF" || role == "ADMIN"
+}
+
+@Serializable
+data class AdminUserList(val users: List<AdminUser>)
+
+@Serializable
+data class BlockRequest(val days: Int, val reason: String)
+
 /** The backend's endpoints. Retrofit generates the HTTP code from these declarations. */
 interface LostnFoundApi {
 
@@ -221,4 +276,22 @@ interface LostnFoundApi {
 
     @POST("api/me/notifications/read")
     suspend fun markNotificationsRead(@Body request: MarkReadRequest): Response<Unit>
+
+    @POST("api/items/{id}/reports")
+    suspend fun reportItem(@Path("id") itemId: String, @Body request: CreateReportRequest): Response<Unit>
+
+    @GET("api/admin/reports")
+    suspend fun reportQueue(): ReportQueue
+
+    @POST("api/admin/items/{id}/restore")
+    suspend fun restoreItem(@Path("id") itemId: String): Item
+
+    @GET("api/admin/users")
+    suspend fun adminUsers(@Query("email") email: String?): AdminUserList
+
+    @POST("api/admin/users/{id}/block")
+    suspend fun blockUser(@Path("id") userId: String, @Body request: BlockRequest): AdminUser
+
+    @POST("api/admin/users/{id}/unblock")
+    suspend fun unblockUser(@Path("id") userId: String): AdminUser
 }

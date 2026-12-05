@@ -25,7 +25,7 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
     private val select = """
         SELECT i.id, i.type, i.reporter_id, i.title, i.description, i.category, i.attributes::text AS attributes,
                i.place_id, p.name AS place_name, i.place_note, i.event_time, i.custody, i.status,
-               i.created_at, i.expires_at, i.claim_question
+               i.created_at, i.expires_at, i.claim_question, i.hidden_at
         FROM items i
         LEFT JOIN places p ON p.id = i.place_id
     """.trimIndent()
@@ -48,6 +48,7 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
             createdAt = rs.getObject("created_at", OffsetDateTime::class.java).toInstant(),
             expiresAt = rs.getObject("expires_at", OffsetDateTime::class.java).toInstant(),
             claimQuestion = rs.getString("claim_question"),
+            hiddenAt = rs.getObject("hidden_at", OffsetDateTime::class.java)?.toInstant(),
         )
     }
 
@@ -101,7 +102,7 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
      * It stays fast on deep pages and never repeats or skips items when new ones arrive.
      */
     fun findFeed(filter: FeedFilter, cursor: FeedCursor?, limit: Int, now: Instant): List<Item> {
-        val where = mutableListOf("i.status = 'OPEN'", "i.expires_at > :now")
+        val where = mutableListOf("i.status = 'OPEN'", "i.expires_at > :now", "i.hidden_at IS NULL")
         val params = mutableMapOf<String, Any>("now" to now.toUtc(), "limit" to limit)
 
         filter.type?.let { where += "i.type = :type"; params["type"] = it.name }
@@ -173,6 +174,13 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
     fun updateStatus(id: UUID, status: ItemStatus): Boolean =
         jdbc.sql("UPDATE items SET status = :status WHERE id = :id")
             .param("status", status.name)
+            .param("id", id)
+            .update() == 1
+
+    /** Moderation (decision 0022): hide an item from everyone but its reporter and staff, or show it again. */
+    fun setHidden(id: UUID, at: Instant?): Boolean =
+        jdbc.sql("UPDATE items SET hidden_at = :at WHERE id = :id")
+            .param("at", at?.toUtc())
             .param("id", id)
             .update() == 1
 

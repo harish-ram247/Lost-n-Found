@@ -6,6 +6,8 @@ import com.lostnfound.api.error.BadRequestException
 import com.lostnfound.api.error.ConflictException
 import com.lostnfound.api.error.ForbiddenException
 import com.lostnfound.api.error.NotFoundException
+import com.lostnfound.api.moderation.ModerationAction
+import com.lostnfound.api.moderation.ModerationLog
 import com.lostnfound.api.photo.PhotoService
 import com.lostnfound.api.place.PlaceRepository
 import com.lostnfound.api.user.AppUser
@@ -25,6 +27,7 @@ class ItemService(
     private val clock: Clock,
     private val photos: PhotoService,
     private val cleanup: CleanupProperties,
+    private val moderationLog: ModerationLog,
 ) {
 
     /** API responses for a list of items, with all their photos loaded in one query. */
@@ -36,6 +39,7 @@ class ItemService(
 
     @Transactional
     fun create(user: AppUser, req: CreateItemRequest): Item {
+        user.requireNotBlocked()
         validate(req)
         // "At the security desk" sends people to the desk, so only the desk may say it (decision 0016).
         if (req.custody == Custody.AT_DESK) {
@@ -47,6 +51,18 @@ class ItemService(
     }
 
     fun get(id: UUID): Item = items.findById(id) ?: throw NotFoundException("Item not found.")
+
+    /**
+     * An item as [viewer] may see it. A hidden item (decision 0022) is "not found" to everyone but
+     * its reporter and staff, the same answer as a deleted one, so the page reveals nothing.
+     */
+    fun get(id: UUID, viewer: AppUser): Item {
+        val item = get(id)
+        if (item.hiddenAt != null && item.reporterId != viewer.id && !viewer.isStaffOrAdmin) {
+            throw NotFoundException("Item not found.")
+        }
+        return item
+    }
 
     fun feed(filter: FeedFilter, cursor: String?, limit: Int): Pair<List<Item>, String?> =
         paged(cursor, limit) { c -> items.findFeed(filter, c, limit, clock.instant()) }
@@ -70,7 +86,11 @@ class ItemService(
             throw ForbiddenException("You can only delete items you reported.")
         }
         val photoIds = photos.photosFor(listOf(id))[id].orEmpty().map { it.id }
-        items.delete(id) // photo rows go too (ON DELETE CASCADE)
+        items.delete(id) // photo rows (and any reports) go too (ON DELETE CASCADE)
+        // Staff removing someone else's item is a moderation action: keep a record (decision 0022).
+        if (item.reporterId != user.id) {
+            moderationLog.record(user.id, ModerationAction.REMOVE_ITEM, itemId = id, userId = item.reporterId, reason = item.title)
+        }
         photos.deleteFilesAfterCommit(photoIds)
     }
 

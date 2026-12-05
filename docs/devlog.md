@@ -25,6 +25,62 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 3: rate limits, abuse reports and the staff screen
+
+**Did:**
+- Merged grouped alerts (`5212ba2`) after all three CI jobs passed. New branch `phase-3/moderation`. Recorded [0022](decisions/0022-abuse-controls.md).
+- **Backend, `V10__moderation.sql`:**
+  - `items.hidden_at`;
+  - an `item_reports` table (one per person per item);
+  - `users.blocked_until`, `blocked_reason` and `claims_reset_at`;
+  - a `moderation_log` table;
+  - the `ITEMS_HIDDEN` notification type.
+- **Reports:** `POST /api/items/{id}/reports`. The third report from different people hides the item and notifies staff (grouped).
+- **Staff endpoints:** `/api/admin/reports`, `/api/admin/items/{id}/restore`, `/api/admin/users` (flagged users, or one by email), and `block`/`unblock`. Unblocking also lifts the automatic claim pause. Staff deleting someone's post is now logged.
+- **Blocks:** posting, claiming, uploading and reporting call `requireNotBlocked()`. `/api/me` returns the block, so the app can explain it.
+- **Rate limits:** a hand-written token bucket per user and per kind (reads 300/min, writes 30/min, uploads 20/hour), applied by an MVC interceptor. Over the limit: `429` with `Retry-After`.
+- **App:**
+  - "Report this post" on the item page;
+  - a hidden-post notice, and Restore for staff;
+  - a blocked banner in the feed;
+  - a shield icon for staff that opens the new staff screen (Reports and Users tabs: restore, remove, block, unblock, search by email).
+
+**Decided (product rules):**
+- Hide a post at 3 reports from different people, until staff restore or remove it.
+- Staff and admins can block; nobody can block staff.
+- A blocked user can still browse and follow their claims.
+
+**Decided (small):**
+- Reporters are never shown to staff or posters.
+- One report per person per item, ever, so the same three can't hide a post again after it's restored.
+- Rate limits per user, not per IP (campus Wi-Fi shares addresses). Turned off in the shared test app, and tested directly with a clock the test moves.
+- No Bucket4j: about 60 lines of my own, so I can explain the algorithm.
+
+**Broke / stuck:**
+- **A circular bean:** `WebConfig` defined the `Clock` and now needed the rate limiter, which needs the `Clock`. I moved the clock into its own `ClockConfig`.
+- **Retry-After was off by one:** a rate-limit test got 3601 seconds instead of 3600, because `1 / (1/3600000)` isn't exact in floating point. Fixed by subtracting a tiny margin before rounding up.
+- **Jackson 3's `JsonNode.map`** isn't Kotlin's `Iterable.map` (the same trap as last session). The tests now turn arrays into lists by index first.
+- **The multipart request builder** isn't a `MockHttpServletRequestBuilder` in Spring 7, so the sign-in helper didn't apply to it.
+
+**Verified:**
+- **Backend:** 130 tests pass, 19 of them new:
+  - 12 in `ModerationApiTests`: hiding at 3, concurrent reports hide once, the queue order without reporter identity, restore and re-report, the removal log, what a block stops, unblock lifting the claim pause, block rules and the flagged-user list;
+  - 7 in `RateLimitTest`: burst then wait, refill, capacity cap, separate buckets, request kinds, Retry-After, switched off.
+- **Android:** 75 unit tests pass, 13 of them new (`AdminViewModelTest`, report and restore in `DetailViewModelTest`, profile in `FeedViewModelTest`). The debug app builds.
+- Phone test skipped for now (my choice): it needs three accounts to report one post. The tests cover the rules; the screens are untested on a device.
+
+**Learned:**
+- A token bucket is two numbers per user (tokens and the time last updated), refilled lazily when a request arrives; no timer is needed.
+- Spring runs interceptor exceptions through the same `@ExceptionHandler`s as controller exceptions, so a 429 from the interceptor gets the same problem-details body.
+- Rate limits don't really stop scraping by a signed-in user. Having nothing personal to scrape does.
+
+**Next:**
+- Phone test: report a post from three accounts (or two plus Swagger), check it disappears, then restore it from the staff screen; block and unblock an account.
+- Phase 3 review (`docs/phase-reviews/phase-3.md`).
+- Fix USB, or use wireless debugging, for phone tests.
+
+---
+
 ## 2026-12-05 · Phase 3: grouped claim alerts
 
 **Did:**

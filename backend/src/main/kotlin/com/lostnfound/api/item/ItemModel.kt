@@ -37,6 +37,8 @@ data class Item(
     val expiresAt: Instant,
     /** The finder's question for claimants; null means the default question (decision 0018). */
     val claimQuestion: String?,
+    /** Hidden after enough reports, until staff review it (decision 0022). Null: visible. */
+    val hiddenAt: Instant? = null,
 )
 
 /** What the app sends to report a lost or found item. Field rules are checked by @Valid. */
@@ -90,6 +92,11 @@ data class ItemResponse(
     val claimQuestion: String?,
     /** In display order. Fetch each with GET /api/photos/{id}. */
     val photos: List<PhotoResponse>,
+    /**
+     * Hidden from the feed after several reports, until staff review it (decision 0022). Only the
+     * item's reporter and staff can see a hidden item, so only they ever see true here.
+     */
+    val hidden: Boolean,
 )
 
 /** Used when the finder didn't set a question. */
@@ -116,4 +123,5 @@ fun Item.toResponse(viewerId: UUID, deleteAfterExpiry: Duration, photos: List<Ph
     mine = reporterId == viewerId,
     claimQuestion = if (type == ItemType.FOUND) claimQuestion ?: DEFAULT_CLAIM_QUESTION else null,
     photos = photos.map { it.toResponse() },
+    hidden = hiddenAt != null,
 )

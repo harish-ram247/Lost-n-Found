@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -53,6 +54,7 @@ class ClaimService(
      */
     @Transactional
     fun create(user: AppUser, itemId: UUID, answer: String): Claim {
+        user.requireNotBlocked()
         // Serialises this user's claims, so "5 a day" can't become 6 with two requests at once.
         users.lock(user.id)
         // Serialises claims and decisions on this item: the per-item count, and no claim after approval.
@@ -64,11 +66,15 @@ class ClaimService(
         if (item.status != ItemStatus.OPEN || item.expiresAt.isBefore(now)) {
             throw ConflictException("This item can't be claimed any more.")
         }
+        // Hidden after reports (decision 0022): as good as gone until staff restore it.
+        if (item.hiddenAt != null) throw NotFoundException("Item not found.")
         if (claims.hasActive(item.id, user.id)) throw ConflictException("You already have a claim on this item.")
         if (claims.wasRejected(item.id, user.id)) {
             throw ConflictException("Your claim on this item was not accepted, so you can't claim it again.")
         }
-        if (claims.countRejectedSince(user.id, now.minus(props.rejectionWindow)) >= props.rejectionsBeforeBlock) {
+        // Staff can lift a pause for an honest user: rejections before claimsResetAt don't count.
+        val windowStart = maxOf(now.minus(props.rejectionWindow), user.claimsResetAt ?: Instant.EPOCH)
+        if (claims.countRejectedSince(user.id, windowStart) >= props.rejectionsBeforeBlock) {
             throw TooManyRequestsException(
                 "Several of your recent claims were not accepted, so claiming is paused for a few days. " +
                     "If this is a mistake, visit the security desk.",

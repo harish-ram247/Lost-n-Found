@@ -27,6 +27,7 @@ class PhotoService(
     private val log = LoggerFactory.getLogger(javaClass)
 
     fun add(user: AppUser, itemId: UUID, upload: ByteArray): Photo {
+        user.requireNotBlocked()
         val item = items.findById(itemId) ?: throw NotFoundException("Item not found.")
         if (item.reporterId != user.id && !user.isStaffOrAdmin) {
             throw ForbiddenException("Only the person who reported this item can add photos.")

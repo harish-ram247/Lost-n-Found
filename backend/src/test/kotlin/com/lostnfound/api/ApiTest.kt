@@ -18,6 +18,8 @@ import org.springframework.context.annotation.Import
         // Tests call the jobs (cleanup, notification outbox) directly instead of waiting for their schedules
         "app.jobs.enabled=false",
         "springdoc.api-docs.enabled=true",
+        // Many test classes share users like "finder" in one app; RateLimitTests checks the limiter itself
+        "app.rate-limits.enabled=false",
     ],
 )
 @Import(TestcontainersConfiguration::class, TestPushConfiguration::class)

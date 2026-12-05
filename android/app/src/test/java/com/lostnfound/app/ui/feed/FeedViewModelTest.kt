@@ -2,6 +2,7 @@ package com.lostnfound.app.ui.feed
 
 import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.testing.FakeItemRepository
+import com.lostnfound.app.testing.FakeProfileRepository
 import com.lostnfound.app.testing.MainDispatcherRule
 import com.lostnfound.app.testing.item
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -25,7 +26,7 @@ class FeedViewModelTest {
 
     @Test
     fun `loads the first page on start`() = runTest(main.dispatcher) {
-        val vm = FeedViewModel(repo)
+        val vm = FeedViewModel(repo, FakeProfileRepository())
         advanceUntilIdle()
 
         val s = vm.list.value
@@ -36,7 +37,7 @@ class FeedViewModelTest {
 
     @Test
     fun `loadMore appends the next page and stops at the end`() = runTest(main.dispatcher) {
-        val vm = FeedViewModel(repo)
+        val vm = FeedViewModel(repo, FakeProfileRepository())
         advanceUntilIdle()
         vm.loadMore(); advanceUntilIdle()
         vm.loadMore(); advanceUntilIdle()
@@ -51,7 +52,7 @@ class FeedViewModelTest {
 
     @Test
     fun `changing the filter reloads from the first page`() = runTest(main.dispatcher) {
-        val vm = FeedViewModel(repo)
+        val vm = FeedViewModel(repo, FakeProfileRepository())
         advanceUntilIdle()
         vm.setFilter(ItemType.FOUND); advanceUntilIdle()
 
@@ -61,7 +62,7 @@ class FeedViewModelTest {
 
     @Test
     fun `a failed load shows a message and keeps the old items`() = runTest(main.dispatcher) {
-        val vm = FeedViewModel(repo)
+        val vm = FeedViewModel(repo, FakeProfileRepository())
         advanceUntilIdle()
         repo.failNext = IOException("offline")
         vm.refresh(); advanceUntilIdle()
@@ -73,11 +74,28 @@ class FeedViewModelTest {
 
     @Test
     fun `reloads when an item is created or deleted elsewhere`() = runTest(main.dispatcher) {
-        val vm = FeedViewModel(repo)
+        val vm = FeedViewModel(repo, FakeProfileRepository())
         advanceUntilIdle()
         repo.all = listOf(item("9")) + repo.all
         repo.changes.emit(Unit); advanceUntilIdle()
 
         assertEquals("9", vm.list.value.items.first().id)
+    }
+
+    @Test
+    fun `knows when the user is staff or blocked, and keeps the last answer when offline`() = runTest(main.dispatcher) {
+        val profile = FakeProfileRepository(role = "STAFF")
+        val vm = FeedViewModel(FakeItemRepository(), profile)
+        vm.loadMe(); advanceUntilIdle()
+        assertEquals(true, vm.me.value?.isStaff)
+
+        profile.role = "MEMBER"
+        profile.blockedUntil = "2026-12-12T10:00:00Z"
+        vm.loadMe(); advanceUntilIdle()
+        assertEquals(true, vm.me.value?.isBlocked)
+
+        profile.failing = true
+        vm.loadMe(); advanceUntilIdle()
+        assertEquals(true, vm.me.value?.isBlocked)
     }
 }

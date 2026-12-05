@@ -204,7 +204,7 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 - [x] Claim limits: per user per day, per item pending, no re-claim after rejection, temporary block after repeated rejections.
 - [x] Test: a crash between saving a claim and sending its notification loses nothing.
 - [x] Test that two simultaneous accepts yield exactly one winner.
-- [ ] Rate limits, abuse reporting and a minimal admin screen.
+- [x] Rate limits, abuse reporting and a minimal admin screen. ([0022](docs/decisions/0022-abuse-controls.md): per-user token buckets; hidden at 3 reports; staff block for 1 to 365 days.)
 - [x] Data retention rule: when posts and photos are deleted. ([0014](docs/decisions/0014-data-retention-and-cleanup-job.md): 7 days after expiry; revisit for claims.)
 
 **Done when:** we can explain how fake claims, scraping and exposure of personal details are each limited.

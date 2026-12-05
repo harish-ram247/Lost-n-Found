@@ -10,6 +10,8 @@ import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.data.MAX_PHOTOS
+import com.lostnfound.app.data.ModerationRepository
+import com.lostnfound.app.data.ReportReason
 import com.lostnfound.app.data.PhotoUploader
 import com.lostnfound.app.data.ProfileRepository
 import com.lostnfound.app.data.isStaff
@@ -43,6 +45,12 @@ data class DetailUiState(
     val canDecide: Boolean = false,
     /** Sending a claim or a decision. */
     val claimBusy: Boolean = false,
+    /** This user reported the item, in this visit (decision 0022). */
+    val reported: Boolean = false,
+    /** Sending a report, or staff restoring the item. */
+    val moderationBusy: Boolean = false,
+    /** A confirmation to show, e.g. "Thanks, staff will look at it." */
+    val notice: String? = null,
 ) {
     /** The user's latest claim on this item, if any. */
     val myClaim: Claim? get() = claims.firstOrNull { it.mine }
@@ -64,6 +72,12 @@ data class DetailUiState(
     /** The owner, or staff, may delete the item and change its photos. The server checks this too. */
     val canManage: Boolean get() = item != null && (item.mine || staff)
 
+    /** Anyone but its poster can report an item; staff remove it instead. */
+    val canReport: Boolean get() = item != null && !item.mine && !staff && !reported
+
+    /** Staff can show a hidden item again once they've looked at it. */
+    val canRestore: Boolean get() = staff && item?.hidden == true
+
     /** Staff can record where an open found item is held. */
     val canSetCustody: Boolean get() = staff && item?.type == ItemType.FOUND && item.status == "OPEN"
 }
@@ -79,6 +93,7 @@ class DetailViewModel @AssistedInject constructor(
     private val uploader: PhotoUploader,
     private val profile: ProfileRepository,
     private val claimRepo: ClaimRepository,
+    private val moderation: ModerationRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -235,6 +250,43 @@ class DetailViewModel @AssistedInject constructor(
             }
             loadClaims()
             _state.update { it.copy(claimBusy = false) }
+        }
+    }
+
+    // --- Reports (decision 0022) -----------------------------------------------------------
+
+    fun report(reason: ReportReason, note: String?) {
+        val st = _state.value
+        if (!st.canReport || st.moderationBusy) return
+        _state.update { it.copy(moderationBusy = true, error = null, notice = null) }
+        viewModelScope.launch {
+            try {
+                moderation.report(itemId, reason, note?.trim()?.ifEmpty { null })
+                _state.update {
+                    it.copy(moderationBusy = false, reported = true, notice = "Thanks. Security desk staff will look at it.")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(moderationBusy = false, error = e.userMessage()) }
+            }
+        }
+    }
+
+    /** Staff: the item is fine. Shows it again and closes its reports. */
+    fun restore() {
+        val st = _state.value
+        if (!st.canRestore || st.moderationBusy) return
+        _state.update { it.copy(moderationBusy = true, error = null, notice = null) }
+        viewModelScope.launch {
+            try {
+                val item = moderation.restore(itemId)
+                _state.update { it.copy(moderationBusy = false, item = item, notice = "Restored. It's back in the feed.") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(moderationBusy = false, error = e.userMessage()) }
+            }
         }
     }
 

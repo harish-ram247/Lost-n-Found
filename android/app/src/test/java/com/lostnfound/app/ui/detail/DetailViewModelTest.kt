@@ -3,8 +3,10 @@ package com.lostnfound.app.ui.detail
 import com.lostnfound.app.data.ClaimStatus
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.data.ReportReason
 import com.lostnfound.app.testing.FakeClaimRepository
 import com.lostnfound.app.testing.FakeItemRepository
+import com.lostnfound.app.testing.FakeModerationRepository
 import com.lostnfound.app.testing.FakeProfileRepository
 import com.lostnfound.app.testing.MainDispatcherRule
 import com.lostnfound.app.testing.claim
@@ -35,11 +37,12 @@ class DetailViewModelTest {
         ),
     )
     private val claims = FakeClaimRepository()
+    private val moderation = FakeModerationRepository()
     private val profile = FakeProfileRepository()
     private val staff = FakeProfileRepository(role = "STAFF")
 
     private fun TestScope.open(id: String, as_: FakeProfileRepository = profile) =
-        DetailViewModel(id, repo, uploader(repo), as_, claims).also { advanceUntilIdle() }
+        DetailViewModel(id, repo, uploader(repo), as_, claims, moderation).also { advanceUntilIdle() }
 
     @Test
     fun `staff mark a found item as handed in at the desk, and can undo it`() = runTest(main.dispatcher) {
@@ -77,7 +80,7 @@ class DetailViewModelTest {
 
     @Test
     fun `loads the item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims)
+        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims, moderation)
         advanceUntilIdle()
         assertEquals("theirs", vm.state.value.item?.id)
         assertFalse(vm.state.value.loading)
@@ -85,7 +88,7 @@ class DetailViewModelTest {
 
     @Test
     fun `deletes my own item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("mine", repo, uploader(repo), profile, claims)
+        val vm = DetailViewModel("mine", repo, uploader(repo), profile, claims, moderation)
         advanceUntilIdle()
         vm.delete(); advanceUntilIdle()
         assertEquals(listOf("mine"), repo.deleted)
@@ -94,7 +97,7 @@ class DetailViewModelTest {
 
     @Test
     fun `never tries to delete someone else's item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims)
+        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims, moderation)
         advanceUntilIdle()
         vm.delete(); advanceUntilIdle()
         assertTrue(repo.deleted.isEmpty())
@@ -103,7 +106,7 @@ class DetailViewModelTest {
     @Test
     fun `shows an error when loading fails, and retry works`() = runTest(main.dispatcher) {
         repo.failNext = IOException("offline")
-        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims)
+        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims, moderation)
         advanceUntilIdle()
         assertNotNull(vm.state.value.error)
 
@@ -113,7 +116,7 @@ class DetailViewModelTest {
 
     @Test
     fun `adds photos to my item up to the limit, then shows them`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("mine", repo, uploader(repo), profile, claims)
+        val vm = DetailViewModel("mine", repo, uploader(repo), profile, claims, moderation)
         advanceUntilIdle()
 
         vm.addPhotos(listOf("content://1", "content://2", "content://3", "content://4"))
@@ -127,7 +130,7 @@ class DetailViewModelTest {
 
     @Test
     fun `removes a photo from my item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("mine", repo, uploader(repo), profile, claims)
+        val vm = DetailViewModel("mine", repo, uploader(repo), profile, claims, moderation)
         advanceUntilIdle()
         vm.addPhotos(listOf("content://1")); advanceUntilIdle()
         val photoId = vm.state.value.item!!.photos.single().id
@@ -139,7 +142,7 @@ class DetailViewModelTest {
 
     @Test
     fun `can't add photos to someone else's item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims)
+        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims, moderation)
         advanceUntilIdle()
         vm.addPhotos(listOf("content://1")); advanceUntilIdle()
         assertTrue(repo.uploads.isEmpty())
@@ -238,5 +241,49 @@ class DetailViewModelTest {
         assertNotNull(vm.state.value.error)
         assertFalse(vm.state.value.claimBusy)
         assertEquals(1, vm.state.value.toDecide.size)
+    }
+
+    // --- Reports (decision 0022) ---
+
+    @Test
+    fun `a member reports someone else's item once`() = runTest(main.dispatcher) {
+        val vm = open("theirs")
+        assertTrue(vm.state.value.canReport)
+
+        vm.report(ReportReason.SPAM, "  An advert  "); advanceUntilIdle()
+
+        assertEquals(listOf("report:theirs:SPAM:An advert"), moderation.calls)
+        assertFalse(vm.state.value.canReport)
+        assertNotNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun `nobody reports their own item, and staff remove instead of reporting`() = runTest(main.dispatcher) {
+        assertFalse(open("mine").state.value.canReport)
+        assertFalse(open("theirs", staff).state.value.canReport)
+    }
+
+    @Test
+    fun `a failed report can be sent again`() = runTest(main.dispatcher) {
+        val vm = open("theirs")
+        moderation.failNext = IOException("offline")
+        vm.report(ReportReason.FAKE, null); advanceUntilIdle()
+
+        assertNotNull(vm.state.value.error)
+        assertTrue(vm.state.value.canReport)
+    }
+
+    @Test
+    fun `staff restore a hidden item`() = runTest(main.dispatcher) {
+        repo.all = repo.all.map { if (it.id == "theirs") it.copy(hidden = true) else it }
+        assertFalse(open("theirs").state.value.canRestore)
+
+        val vm = open("theirs", staff)
+        assertTrue(vm.state.value.canRestore)
+        vm.restore(); advanceUntilIdle()
+
+        assertEquals(listOf("restore:theirs"), moderation.calls)
+        assertFalse(vm.state.value.item!!.hidden)
+        assertFalse(vm.state.value.canRestore)
     }
 }

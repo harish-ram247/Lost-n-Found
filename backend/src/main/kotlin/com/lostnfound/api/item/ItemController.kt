@@ -45,7 +45,7 @@ class ItemController(private val service: ItemService) {
     @Operation(summary = "One item")
     @GetMapping("/{id}")
     fun get(user: AppUser, @PathVariable id: UUID): ItemResponse =
-        service.responses(listOf(service.get(id)), user.id).single()
+        service.responses(listOf(service.get(id, user)), user.id).single()
 
     /** PUT, not POST: sending the same custody twice leaves the item the same. */
     @Operation(summary = "Staff only: record where a found item is held (AT_DESK when handed in)")

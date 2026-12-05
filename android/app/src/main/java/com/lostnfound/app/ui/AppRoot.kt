@@ -25,6 +25,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.lostnfound.app.data.AuthState
+import com.lostnfound.app.ui.admin.AdminScreen
 import com.lostnfound.app.ui.auth.AuthViewModel
 import com.lostnfound.app.ui.auth.SignInScreen
 import com.lostnfound.app.ui.auth.VerifyEmailScreen
@@ -45,6 +46,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object MyItemsKey : NavKey
 @Serializable data object MyClaimsKey : NavKey
 @Serializable data object NotificationsKey : NavKey
+@Serializable data object AdminKey : NavKey
 @Serializable data class DetailKey(val itemId: String) : NavKey
 
 /** Picks the top-level screen from the sign-in state. */
@@ -102,6 +104,7 @@ private fun SignedInApp(unread: Int, onSignOut: () -> Unit) {
                     onMyClaims = { backStack.add(MyClaimsKey) },
                     unread = unread,
                     onNotifications = { backStack.add(NotificationsKey) },
+                    onStaff = { backStack.add(AdminKey) },
                     onSignOut = onSignOut,
                 )
             }
@@ -125,6 +128,13 @@ private fun SignedInApp(unread: Int, onSignOut: () -> Unit) {
             }
             entry<NotificationsKey> {
                 NotificationsScreen(
+                    vm = hiltViewModel(),
+                    onBack = ::back,
+                    onOpenItem = { id -> backStack.add(DetailKey(id)) },
+                )
+            }
+            entry<AdminKey> {
+                AdminScreen(
                     vm = hiltViewModel(),
                     onBack = ::back,
                     onOpenItem = { id -> backStack.add(DetailKey(id)) },

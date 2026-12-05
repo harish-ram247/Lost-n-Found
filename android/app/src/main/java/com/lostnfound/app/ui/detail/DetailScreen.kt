@@ -70,6 +70,7 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
             item != null -> ItemDetails(
                 item = item,
                 claims = { ClaimSection(state, vm) },
+                report = { ReportSection(state, vm) },
                 error = state.error,
                 deleting = state.deleting,
                 photoBusy = state.photoBusy,
@@ -114,6 +115,7 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
 private fun ItemDetails(
     item: Item,
     claims: @Composable () -> Unit,
+    report: @Composable () -> Unit,
     error: String?,
     deleting: Boolean,
     photoBusy: Boolean,
@@ -130,6 +132,7 @@ private fun ItemDetails(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (item.hidden) HiddenNotice(mine = item.mine)
         if (item.photos.isNotEmpty() || canManage) {
             PhotoRow(
                 photos = item.photos.mapIndexed { i, p -> PhotoTile(p.id, p.url(), "Photo ${i + 1} of ${item.title}") },
@@ -169,6 +172,7 @@ private fun ItemDetails(
         }
 
         claims()
+        report()
 
         if (canManage) {
             HorizontalDivider()

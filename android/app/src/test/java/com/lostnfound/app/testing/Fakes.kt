@@ -1,6 +1,12 @@
 package com.lostnfound.app.testing
 
+import com.lostnfound.app.data.AdminUser
 import com.lostnfound.app.data.AppNotification
+import com.lostnfound.app.data.ModerationRepository
+import com.lostnfound.app.data.ReportReason
+import com.lostnfound.app.data.ReportSummary
+import com.lostnfound.app.data.ReportedItem
+import com.lostnfound.app.data.UserRef
 import com.lostnfound.app.data.Category
 import com.lostnfound.app.data.NotificationList
 import com.lostnfound.app.data.NotificationRepository
@@ -135,6 +141,7 @@ class FakeItemRepository(var all: List<Item> = emptyList(), private val pageSize
         maybeFail()
         deleted += id
         all = all.filterNot { it.id == id }
+        changes.tryEmit(Unit)
     }
 }
 
@@ -146,10 +153,87 @@ class FakePhotoCompressor : PhotoCompressor {
 fun uploader(repo: FakeItemRepository) = PhotoUploader(FakePhotoCompressor(), repo)
 
 /** Answers /api/me with the given role; [failing] simulates no connection. */
-class FakeProfileRepository(var role: String = "MEMBER", var failing: Boolean = false) : ProfileRepository {
+class FakeProfileRepository(
+    var role: String = "MEMBER",
+    var failing: Boolean = false,
+    var blockedUntil: String? = null,
+    var blockedReason: String? = null,
+) : ProfileRepository {
     override suspend fun me(): Me {
         if (failing) throw IOException("offline")
-        return Me(email = "test@campus.test", role = role)
+        return Me(email = "test@campus.test", role = role, blockedUntil = blockedUntil, blockedReason = blockedReason)
+    }
+}
+
+fun adminUser(id: String, blockedUntil: String? = null, role: String = "MEMBER") = AdminUser(
+    id = id,
+    email = "$id@campus.test",
+    role = role,
+    blockedUntil = blockedUntil,
+    recentRejectedClaims = 2,
+    openReportsAgainst = 0,
+)
+
+fun reported(itemId: String, hidden: Boolean = true, poster: String = "poster") = ReportedItem(
+    item = item(itemId).copy(hidden = hidden),
+    postedBy = UserRef(poster, "$poster@campus.test"),
+    reports = listOf(ReportSummary(ReportReason.SPAM, "Advert", "2026-12-05T10:00:00Z")),
+)
+
+/** An in-memory ModerationRepository: the server's queue and user list, and every call made. */
+class FakeModerationRepository(
+    var queue: List<ReportedItem> = emptyList(),
+    var users: List<AdminUser> = emptyList(),
+    /** Like the server, the queue leaves out items that no longer exist. */
+    private val exists: (String) -> Boolean = { true },
+) : ModerationRepository {
+
+    var failNext: Exception? = null
+    /** e.g. "report:item-1:SPAM:note", "restore:item-1", "block:u1:7:Spam" */
+    val calls = mutableListOf<String>()
+
+    private fun maybeFail() {
+        failNext?.let { failNext = null; throw it }
+    }
+
+    override suspend fun report(itemId: String, reason: ReportReason, note: String?) {
+        calls += "report:$itemId:$reason:${note.orEmpty()}"
+        maybeFail()
+    }
+
+    override suspend fun queue(): List<ReportedItem> {
+        maybeFail()
+        return queue.filter { exists(it.item.id) }
+    }
+
+    override suspend fun restore(itemId: String): Item {
+        calls += "restore:$itemId"
+        maybeFail()
+        queue = queue.filterNot { it.item.id == itemId }
+        return item(itemId).copy(hidden = false)
+    }
+
+    override suspend fun users(email: String?): List<AdminUser> {
+        calls += "users:${email.orEmpty()}"
+        maybeFail()
+        return if (email == null) users else users.filter { it.email.equals(email, ignoreCase = true) }
+    }
+
+    override suspend fun block(userId: String, days: Int, reason: String): AdminUser {
+        calls += "block:$userId:$days:$reason"
+        maybeFail()
+        val updated = (users.firstOrNull { it.id == userId } ?: adminUser(userId))
+            .copy(blockedUntil = "2026-12-12T10:00:00Z", blockedReason = reason)
+        users = users.filterNot { it.id == userId } + updated
+        return updated
+    }
+
+    override suspend fun unblock(userId: String): AdminUser {
+        calls += "unblock:$userId"
+        maybeFail()
+        val updated = users.first { it.id == userId }.copy(blockedUntil = null, blockedReason = null, recentRejectedClaims = 0)
+        users = users.map { if (it.id == userId) updated else it }
+        return updated
     }
 }
 

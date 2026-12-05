@@ -21,7 +21,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 
-enum class NotificationType { CLAIM_RECEIVED, CLAIM_APPROVED, CLAIM_REJECTED }
+enum class NotificationType { CLAIM_RECEIVED, CLAIM_APPROVED, CLAIM_REJECTED, ITEMS_HIDDEN }
 
 @ConfigurationProperties("app.outbox")
 data class OutboxProperties(

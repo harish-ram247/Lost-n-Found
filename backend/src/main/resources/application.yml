@@ -57,6 +57,23 @@ app:
     pending-per-item: 5
     rejections-before-block: 3
     rejection-window: P7D
+  moderation:
+    # Abuse reports (decision 0022). Starting values, to tune in the pilot.
+    hide-after-reports: 3      # open reports from this many people hide an item until staff review it
+    reports-per-user-per-day: 10
+    flag-threshold: 2          # rejected claims or reports that put a user on the staff screen
+  rate-limits:
+    # Per-user token buckets (decision 0022): up to `capacity` at once, refilled over `period`.
+    enabled: true
+    reads:
+      capacity: 300
+      period: PT1M
+    writes:
+      capacity: 30
+      period: PT1M
+    uploads:
+      capacity: 20
+      period: PT1H
 
 # API docs at /v3/api-docs and /swagger-ui.html. Off unless API_DOCS_ENABLED=true (on in docker-compose
 # for local development only), so a deployed server doesn't publish a map of its endpoints (decision 0015).
