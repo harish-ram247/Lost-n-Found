@@ -27,6 +27,7 @@ import com.lostnfound.app.data.AuthState
 import com.lostnfound.app.ui.auth.AuthViewModel
 import com.lostnfound.app.ui.auth.SignInScreen
 import com.lostnfound.app.ui.auth.VerifyEmailScreen
+import com.lostnfound.app.ui.claims.MyClaimsScreen
 import com.lostnfound.app.ui.detail.DetailScreen
 import com.lostnfound.app.ui.detail.DetailViewModel
 import com.lostnfound.app.ui.feed.FeedScreen
@@ -39,6 +40,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object FeedKey : NavKey
 @Serializable data object ReportKey : NavKey
 @Serializable data object MyItemsKey : NavKey
+@Serializable data object MyClaimsKey : NavKey
 @Serializable data class DetailKey(val itemId: String) : NavKey
 
 /** Picks the top-level screen from the sign-in state. */
@@ -82,6 +84,7 @@ private fun SignedInApp(onSignOut: () -> Unit) {
                     onOpenItem = { id -> backStack.add(DetailKey(id)) },
                     onReport = { backStack.add(ReportKey) },
                     onMyItems = { backStack.add(MyItemsKey) },
+                    onMyClaims = { backStack.add(MyClaimsKey) },
                     onSignOut = onSignOut,
                 )
             }
@@ -98,6 +101,13 @@ private fun SignedInApp(onSignOut: () -> Unit) {
             }
             entry<MyItemsKey> {
                 MyItemsScreen(
+                    vm = hiltViewModel(),
+                    onBack = ::back,
+                    onOpenItem = { id -> backStack.add(DetailKey(id)) },
+                )
+            }
+            entry<MyClaimsKey> {
+                MyClaimsScreen(
                     vm = hiltViewModel(),
                     onBack = ::back,
                     onOpenItem = { id -> backStack.add(DetailKey(id)) },

@@ -25,6 +25,72 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 3: claims and the notification outbox
+
+**Did:**
+- Branch `phase-3/claims` from `main` (`2a69b0d`). Recorded [0018](decisions/0018-claim-state-machine.md) (claims) and [0019](decisions/0019-notification-outbox.md) (outbox).
+- `V7__claims_and_notifications.sql`:
+  - `items.claim_question`;
+  - a `claims` table, with partial unique indexes allowing one active claim per user per item and one approved claim per item;
+  - a `notifications` outbox table.
+- Server:
+  - `POST /api/items/{id}/claims`; `GET /api/items/{id}/claims` returns `canDecide` and the claims this user may see; `GET /api/me/claims`; `POST /api/claims/{id}/approve | reject | withdraw`.
+  - `ClaimRules.canDecide` is the one place that says who decides.
+  - Claim limits from 0006 return 429.
+  - Approving a claim sets the item to `CLAIMED` and closes the other claims.
+  - Emails are shared only after approval, and only between the two sides.
+  - `NotificationOutbox.enqueue` (must run inside a transaction) and `NotificationOutboxJob` (every 10 s, with a lease, `SKIP LOCKED` and exponential backoff).
+  - Renamed `app.cleanup.enabled` to `app.jobs.enabled`, since it switches on every scheduled job.
+- App:
+  - The report form has an optional "Question for the owner" for found items.
+  - The item page has a claim section: "This is mine" with an answer dialog; your claim's status, with Withdraw; and, for whoever decides, the answers with Approve and Reject.
+  - A new "My claims" screen, opened from the feed's top bar.
+
+**Decided:**
+- **Desk staff decide claims on items at the desk** (the owner's answer to the question left open in 0016). This is worked out at decision time, so handing an item in moves the decision to staff.
+- The server tells the app `canDecide` instead of the app copying the rule, so changing the rule touches one function.
+- No stored "right answer": a person judges the free-text answer.
+- A claim closed because someone else won isn't counted as a rejection.
+- Repeating an action that already happened returns 200, so retries are safe.
+
+**Broke / stuck:**
+- Test names with `:` (JVM) and `;` (Android DEX) don't compile. Renamed them.
+- Docker Desktop 4.49 quits at start with "An unexpected error occurred". Its log says it can't remove a stale socket file, `%LOCALAPPDATA%\Docker\run\dockerInference`, left from the last run, and `del` and `fsutil` couldn't remove it either. I cleared it by hand, and Docker started. Lesson: when Testcontainers can't connect, read Docker's own log in `%LOCALAPPDATA%\Docker\log\host`.
+- `OpenApiTests` pins the exact list of endpoints, so it failed until the five claim paths were added. That's on purpose: a new endpoint should be a deliberate change.
+
+**Verified:**
+- 99 backend tests pass; 27 are new: 19 in `ClaimApiTests` and 8 in `NotificationOutboxTests`. They cover:
+  - who sees which answers, and the desk rule;
+  - the decision moving to staff when the item is handed in;
+  - every limit;
+  - two simultaneous approvals: exactly one 200 and one 409;
+  - the unique index refusing a second approval;
+  - a crash after the lease losing nothing;
+  - FCM being down;
+  - retries, giving up, gone devices, and notifications off;
+  - `enqueue` refusing to run outside a transaction.
+- Docker: V7 applied to the dev database; the API started with push on.
+- 56 Android unit tests pass (14 new): claiming, withdrawing and claiming again, no re-claim after rejection, decider approve and reject, server-driven `canDecide`, errors, "My claims" reload, and the report form's question.
+- `assembleDebug` builds.
+- On the phone (A009P), with two accounts on one phone, switching by signing out and in:
+  - B claimed A's found item ("Book") by answering A's question.
+  - A saw the answer, with Approve and Reject; the question on the claim matched the one A set.
+  - A approved. In the database: claim `APPROVED`, decided by the finder; item `CLAIMED`.
+  - Both notifications (`CLAIM_RECEIVED`, `CLAIM_APPROVED`) were written and handled by the job within about 7 seconds. Both ended `NO_DEVICE`, which is correct: on one phone the recipient was always signed out at that moment, and sign-out removes the device (0017). They wait in the table for the in-app list (next slice).
+- Broke on the phone: "Can't reach the server". The `adb reverse` forward had silently dropped (the USB connection reset); re-adding it fixed it.
+- Not yet: a real push for a claim. That needs the recipient signed in while the other account acts, e.g. a claim made through Swagger UI.
+
+**Learned:**
+- An outbox turns "notify" into data that commits with the event. The job then only has to be at least once, and the app de-duplicates.
+- Lease, then send, then record: never hold a database lock across a network call.
+- Lock rows in one fixed order (user, item, claim) everywhere, and deadlocks can't form.
+
+**Next:**
+- Two-account phone test.
+- Next slice: in-app notification list with de-duplication by ID, and grouped claim alerts.
+
+---
+
 ## 2026-12-04 · Phase 2: push notifications (FCM)
 
 **Did:**

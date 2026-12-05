@@ -2,6 +2,9 @@ package com.lostnfound.app.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lostnfound.app.data.Claim
+import com.lostnfound.app.data.ClaimRepository
+import com.lostnfound.app.data.ClaimStatus
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemRepository
@@ -34,7 +37,30 @@ data class DetailUiState(
     val staff: Boolean = false,
     /** Changing custody. */
     val custodyBusy: Boolean = false,
+    /** Claims on this item: all of them if [canDecide], otherwise only the user's own. Newest first. */
+    val claims: List<Claim> = emptyList(),
+    /** From the server: this user approves or rejects claims (the finder, or desk staff at the desk). */
+    val canDecide: Boolean = false,
+    /** Sending a claim or a decision. */
+    val claimBusy: Boolean = false,
 ) {
+    /** The user's latest claim on this item, if any. */
+    val myClaim: Claim? get() = claims.firstOrNull { it.mine }
+
+    /**
+     * Show "This is mine": an open found item someone else posted, with no live claim of ours.
+     * A rejected claimant can't try again (decision 0006), so the button stays hidden for them.
+     */
+    val canClaim: Boolean
+        get() = item != null && item.type == ItemType.FOUND && item.status == "OPEN" && !item.mine && !canDecide &&
+            (myClaim == null || myClaim?.status == ClaimStatus.WITHDRAWN)
+
+    /** Claims waiting for this user's decision. */
+    val toDecide: List<Claim> get() = if (canDecide) claims.filter { it.status == ClaimStatus.PENDING } else emptyList()
+
+    /** Decided claims, shown to the decider for the record. */
+    val decided: List<Claim> get() = if (canDecide) claims.filter { it.status != ClaimStatus.PENDING } else emptyList()
+
     /** The owner, or staff, may delete the item and change its photos. The server checks this too. */
     val canManage: Boolean get() = item != null && (item.mine || staff)
 
@@ -52,6 +78,7 @@ class DetailViewModel @AssistedInject constructor(
     private val repo: ItemRepository,
     private val uploader: PhotoUploader,
     private val profile: ProfileRepository,
+    private val claimRepo: ClaimRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -76,6 +103,7 @@ class DetailViewModel @AssistedInject constructor(
             try {
                 val item = repo.item(itemId)
                 _state.update { it.copy(loading = false, item = item) }
+                if (item.type == ItemType.FOUND) loadClaims()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -148,5 +176,70 @@ class DetailViewModel @AssistedInject constructor(
                 _state.update { it.copy(custodyBusy = false, error = e.userMessage()) }
             }
         }
+    }
+
+    // --- Claims (decision 0018) ------------------------------------------------------------
+
+    /** Errors here are shown, but don't hide the item itself. */
+    private suspend fun loadClaims() {
+        try {
+            val result = claimRepo.claimsOn(itemId)
+            _state.update { it.copy(claims = result.claims, canDecide = result.canDecide) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update { it.copy(error = e.userMessage()) }
+        }
+    }
+
+    /** Returns false (and shows why) if the answer is too short to send. */
+    fun submitClaim(answer: String): Boolean {
+        val st = _state.value
+        if (!st.canClaim || st.claimBusy) return false
+        if (answer.trim().length < MIN_ANSWER) {
+            _state.update { it.copy(error = "Write a little more, so the finder can tell it's yours.") }
+            return false
+        }
+        claimAction { claimRepo.claim(itemId, answer.trim()) }
+        return true
+    }
+
+    fun withdraw(claimId: String) = claimAction { claimRepo.withdraw(claimId) }
+
+    fun approve(claimId: String) = claimAction(reloadItem = true) { claimRepo.approve(claimId) }
+
+    fun reject(claimId: String, note: String?) = claimAction { claimRepo.reject(claimId, note?.trim()?.ifEmpty { null }) }
+
+    /** Runs one claim request, then reloads the claims (and the item, whose status an approval changes). */
+    private fun claimAction(reloadItem: Boolean = false, block: suspend () -> Unit) {
+        if (_state.value.claimBusy) return
+        _state.update { it.copy(claimBusy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.userMessage()) }
+            }
+            // Reload either way: after a 409 the screen should show what actually happened.
+            if (reloadItem) {
+                try {
+                    val item = repo.item(itemId)
+                    _state.update { it.copy(item = item) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Keep the old item; the claims below still show the outcome.
+                }
+            }
+            loadClaims()
+            _state.update { it.copy(claimBusy = false) }
+        }
+    }
+
+    companion object {
+        const val MIN_ANSWER = 3
+        const val MAX_ANSWER = 500
     }
 }

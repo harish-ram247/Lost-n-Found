@@ -55,6 +55,19 @@ class UserRepository(private val jdbc: JdbcClient) {
             .optional()
             .orElse(null)
 
+    /**
+     * Locks the user's row until the transaction ends, so two requests by the same user that
+     * count-then-insert (claim limits) run one after the other. NO KEY UPDATE, not UPDATE: it
+     * doesn't block other transactions inserting rows that reference this user (they take KEY SHARE).
+     */
+    fun lock(id: UUID) {
+        jdbc.sql("SELECT id FROM users WHERE id = :id FOR NO KEY UPDATE").param("id", id).query(UUID::class.java).optional()
+    }
+
+    /** Security desk staff and admins: they decide claims on items held at the desk. */
+    fun staffIds(): List<UUID> =
+        jdbc.sql("SELECT id FROM users WHERE role IN ('STAFF', 'ADMIN')").query(UUID::class.java).list().filterNotNull()
+
     /** Creates the user if missing. Safe if two requests race: the second insert does nothing. */
     fun insertIfMissing(uid: String, email: String, displayName: String?) {
         jdbc.sql(

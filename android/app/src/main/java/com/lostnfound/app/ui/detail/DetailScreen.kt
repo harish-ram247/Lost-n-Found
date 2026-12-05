@@ -69,6 +69,7 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
         when {
             item != null -> ItemDetails(
                 item = item,
+                claims = { ClaimSection(state, vm) },
                 error = state.error,
                 deleting = state.deleting,
                 photoBusy = state.photoBusy,
@@ -112,6 +113,7 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
 @Composable
 private fun ItemDetails(
     item: Item,
+    claims: @Composable () -> Unit,
     error: String?,
     deleting: Boolean,
     photoBusy: Boolean,
@@ -166,6 +168,8 @@ private fun ItemDetails(
             }
         }
 
+        claims()
+
         if (canManage) {
             HorizontalDivider()
             Text(
@@ -179,7 +183,6 @@ private fun ItemDetails(
                 Text(if (deleting) "Deleting…" else "Delete report")
             }
         }
-        // Claiming an item comes in Phase 3.
     }
 }
 

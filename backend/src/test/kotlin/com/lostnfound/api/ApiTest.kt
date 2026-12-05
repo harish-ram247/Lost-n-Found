@@ -15,8 +15,8 @@ import org.springframework.context.annotation.Import
         "app.auth.firebase-project-id=lostnfound-test",
         "app.auth.allowed-email-domains=campus.test",
         "app.photos.dir=build/test-photos",
-        // Tests call the cleanup job directly instead of waiting for its schedule
-        "app.cleanup.enabled=false",
+        // Tests call the jobs (cleanup, notification outbox) directly instead of waiting for their schedules
+        "app.jobs.enabled=false",
         "springdoc.api-docs.enabled=true",
     ],
 )

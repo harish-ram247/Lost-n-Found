@@ -35,6 +35,8 @@ data class Item(
     val status: ItemStatus,
     val createdAt: Instant,
     val expiresAt: Instant,
+    /** The finder's question for claimants; null means the default question (decision 0018). */
+    val claimQuestion: String?,
 )
 
 /** What the app sends to report a lost or found item. Field rules are checked by @Valid. */
@@ -50,6 +52,11 @@ data class CreateItemRequest(
     val eventTime: Instant,
     /** Required for FOUND items, must be absent for LOST items. */
     val custody: Custody? = null,
+    /**
+     * FOUND items only: a question only the owner can answer, e.g. "What's on the keyring?".
+     * Everyone can read it, so it must not give the answer away.
+     */
+    @Size(min = 5, max = 200) val claimQuestion: String? = null,
 )
 
 /** Staff only: where a found item is now held. */
@@ -79,9 +86,15 @@ data class ItemResponse(
     val deletesAt: Instant,
     /** True when the signed-in user reported this item. */
     val mine: Boolean,
+    /** FOUND items: what a claimant must answer (the finder's question, or the default). Null for LOST. */
+    val claimQuestion: String?,
     /** In display order. Fetch each with GET /api/photos/{id}. */
     val photos: List<PhotoResponse>,
 )
+
+/** Used when the finder didn't set a question. */
+const val DEFAULT_CLAIM_QUESTION =
+    "Describe something about it that only the owner would know: marks, contents, lock screen, engraving."
 
 data class ItemPage(val items: List<ItemResponse>, val nextCursor: String?)
 
@@ -101,5 +114,6 @@ fun Item.toResponse(viewerId: UUID, deleteAfterExpiry: Duration, photos: List<Ph
     expiresAt = expiresAt,
     deletesAt = expiresAt.plus(deleteAfterExpiry),
     mine = reporterId == viewerId,
+    claimQuestion = if (type == ItemType.FOUND) claimQuestion ?: DEFAULT_CLAIM_QUESTION else null,
     photos = photos.map { it.toResponse() },
 )

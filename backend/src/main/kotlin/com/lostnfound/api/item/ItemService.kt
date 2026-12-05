@@ -94,8 +94,9 @@ class ItemService(
             ItemType.FOUND -> if (req.custody == null) {
                 throw BadRequestException("Say who is holding a found item: custody is WITH_FINDER or AT_DESK.")
             }
-            ItemType.LOST -> if (req.custody != null) {
-                throw BadRequestException("custody only applies to found items.")
+            ItemType.LOST -> {
+                if (req.custody != null) throw BadRequestException("custody only applies to found items.")
+                if (req.claimQuestion != null) throw BadRequestException("claimQuestion only applies to found items.")
             }
         }
         if (req.placeId == null && req.placeNote.isNullOrBlank()) {

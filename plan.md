@@ -197,13 +197,13 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 
 ### Phase 3: Claims, trust and privacy (weeks 10–12)
 
-- [ ] Claim state machine and verification question.
-- [ ] Notification outbox: write notifications in the same transaction as the event; a background job sends, retries and records them.
+- [x] Claim state machine and verification question. ([0018](docs/decisions/0018-claim-state-machine.md); desk staff decide items at the desk.)
+- [x] Notification outbox: write notifications in the same transaction as the event; a background job sends, retries and records them. ([0019](docs/decisions/0019-notification-outbox.md))
 - [ ] App fetches unread notifications on open and ignores duplicates by ID.
 - [ ] Notify the finder of a new claim (grouped after the first), and the claimant of the decision.
-- [ ] Claim limits: per user per day, per item pending, no re-claim after rejection, temporary block after repeated rejections.
-- [ ] Test: a crash between saving a claim and sending its notification loses nothing.
-- [ ] Test that two simultaneous accepts yield exactly one winner.
+- [x] Claim limits: per user per day, per item pending, no re-claim after rejection, temporary block after repeated rejections.
+- [x] Test: a crash between saving a claim and sending its notification loses nothing.
+- [x] Test that two simultaneous accepts yield exactly one winner.
 - [ ] Rate limits, abuse reporting and a minimal admin screen.
 - [x] Data retention rule: when posts and photos are deleted. ([0014](docs/decisions/0014-data-retention-and-cleanup-job.md): 7 days after expiry; revisit for claims.)
 

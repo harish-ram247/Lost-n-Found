@@ -27,9 +27,11 @@ app:
   items:
     # How long a report stays in the feed
     lifetime-days: 30
+  jobs:
+    # Scheduled jobs (cleanup, notification outbox). Tests turn them off and run them directly.
+    enabled: true
   cleanup:
     # Nightly job that deletes items (and photos) some days after they expire (decision 0014)
-    enabled: true
     cron: "0 30 3 * * *"   # 03:30 every day
     zone: Asia/Kolkata
     grace-days: 7
@@ -41,6 +43,18 @@ app:
     # Firebase service-account key for sending notifications (decision 0017). Empty: notifications are off.
     credentials-file: ${FCM_CREDENTIALS_FILE:}
     max-devices-per-user: 10
+  outbox:
+    # Notification outbox (decision 0019): how often to look for notifications to send, and retries
+    poll-delay: PT10S
+    max-attempts: 6
+    first-retry-delay: PT30S
+    max-retry-delay: PT1H
+  claims:
+    # Claim spam limits (decision 0006). Starting values, to tune in the pilot.
+    per-user-per-day: 5
+    pending-per-item: 5
+    rejections-before-block: 3
+    rejection-window: P7D
 
 # API docs at /v3/api-docs and /swagger-ui.html. Off unless API_DOCS_ENABLED=true (on in docker-compose
 # for local development only), so a deployed server doesn't publish a map of its endpoints (decision 0015).

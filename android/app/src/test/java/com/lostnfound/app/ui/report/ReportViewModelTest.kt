@@ -62,6 +62,32 @@ class ReportViewModelTest {
     }
 
     @Test
+    fun `a found item carries the finder's question, a lost item never does`() = runTest(main.dispatcher) {
+        fillValidLostForm()
+        vm.setClaimQuestion("What colour is the lid?")
+        vm.submit(); advanceUntilIdle()
+        assertNull("lost items have no question", repo.created.last().claimQuestion)
+
+        vm.setType(ItemType.FOUND)
+        vm.setClaimQuestion("  What colour is the lid?  ")
+        vm.submit(); advanceUntilIdle()
+        assertEquals("What colour is the lid?", repo.created.last().claimQuestion)
+    }
+
+    @Test
+    fun `a blank question means the server's default, a very short one is refused`() = runTest(main.dispatcher) {
+        fillValidLostForm()
+        vm.setType(ItemType.FOUND)
+        vm.setClaimQuestion("Hi?")
+        vm.submit(); advanceUntilIdle()
+        assertTrue(repo.created.isEmpty())
+
+        vm.setClaimQuestion("   ")
+        vm.submit(); advanceUntilIdle()
+        assertNull(repo.created.single().claimQuestion)
+    }
+
+    @Test
     fun `an earlier day is sent as midday local time`() = runTest(main.dispatcher) {
         fillValidLostForm()
         vm.setDate(LocalDate.of(2026, 11, 30))

@@ -1,6 +1,10 @@
 package com.lostnfound.app.testing
 
 import com.lostnfound.app.data.Category
+import com.lostnfound.app.data.Claim
+import com.lostnfound.app.data.ClaimRepository
+import com.lostnfound.app.data.ClaimStatus
+import com.lostnfound.app.data.ItemClaims
 import com.lostnfound.app.data.CreateItemRequest
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.Item
@@ -141,5 +145,86 @@ class FakeProfileRepository(var role: String = "MEMBER", var failing: Boolean = 
     override suspend fun me(): Me {
         if (failing) throw IOException("offline")
         return Me(email = "test@campus.test", role = role)
+    }
+}
+
+fun claim(
+    id: String,
+    itemId: String,
+    status: ClaimStatus = ClaimStatus.PENDING,
+    mine: Boolean = false,
+    answer: String = "A cat sticker on the lid",
+) = Claim(
+    id = id,
+    itemId = itemId,
+    itemTitle = "Item $itemId",
+    status = status,
+    question = "What's on it?",
+    answer = answer,
+    createdAt = "2026-12-01T11:00:00Z",
+    mine = mine,
+)
+
+/**
+ * An in-memory ClaimRepository. [canDecide] says which items this user decides, the way the
+ * server would answer; claims are kept per item, newest first.
+ */
+class FakeClaimRepository(
+    var claims: List<Claim> = emptyList(),
+    var canDecide: Set<String> = emptySet(),
+) : ClaimRepository {
+
+    var failNext: Exception? = null
+    /** Every call, e.g. "claim:found:my answer", "approve:c1". */
+    val calls = mutableListOf<String>()
+    override val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private fun maybeFail() {
+        failNext?.let { failNext = null; throw it }
+    }
+
+    private fun set(id: String, status: ClaimStatus): Claim {
+        claims = claims.map { if (it.id == id) it.copy(status = status) else it }
+        changes.tryEmit(Unit)
+        return claims.first { it.id == id }
+    }
+
+    override suspend fun claim(itemId: String, answer: String): Claim {
+        calls += "claim:$itemId:$answer"
+        maybeFail()
+        val new = claim("c${claims.size + 1}", itemId, mine = true, answer = answer)
+        claims = listOf(new) + claims
+        changes.tryEmit(Unit)
+        return new
+    }
+
+    override suspend fun claimsOn(itemId: String): ItemClaims {
+        maybeFail()
+        val decides = itemId in canDecide
+        return ItemClaims(decides, claims.filter { it.itemId == itemId && (decides || it.mine) })
+    }
+
+    override suspend fun mine(): List<Claim> {
+        calls += "mine"
+        maybeFail()
+        return claims.filter { it.mine }
+    }
+
+    override suspend fun approve(claimId: String): Claim {
+        calls += "approve:$claimId"
+        maybeFail()
+        return set(claimId, ClaimStatus.APPROVED)
+    }
+
+    override suspend fun reject(claimId: String, note: String?): Claim {
+        calls += "reject:$claimId:${note.orEmpty()}"
+        maybeFail()
+        return set(claimId, ClaimStatus.REJECTED)
+    }
+
+    override suspend fun withdraw(claimId: String): Claim {
+        calls += "withdraw:$claimId"
+        maybeFail()
+        return set(claimId, ClaimStatus.WITHDRAWN)
     }
 }

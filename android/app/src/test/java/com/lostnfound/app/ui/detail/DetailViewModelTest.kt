@@ -1,10 +1,13 @@
 package com.lostnfound.app.ui.detail
 
+import com.lostnfound.app.data.ClaimStatus
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.testing.FakeClaimRepository
 import com.lostnfound.app.testing.FakeItemRepository
 import com.lostnfound.app.testing.FakeProfileRepository
 import com.lostnfound.app.testing.MainDispatcherRule
+import com.lostnfound.app.testing.claim
 import com.lostnfound.app.testing.item
 import com.lostnfound.app.testing.uploader
 import kotlinx.coroutines.test.TestScope
@@ -28,13 +31,15 @@ class DetailViewModelTest {
             item("theirs"),
             item("found", type = ItemType.FOUND),
             item("returned", type = ItemType.FOUND, status = "RETURNED"),
+            item("myfound", type = ItemType.FOUND, mine = true),
         ),
     )
+    private val claims = FakeClaimRepository()
     private val profile = FakeProfileRepository()
     private val staff = FakeProfileRepository(role = "STAFF")
 
     private fun TestScope.open(id: String, as_: FakeProfileRepository = profile) =
-        DetailViewModel(id, repo, uploader(repo), as_).also { advanceUntilIdle() }
+        DetailViewModel(id, repo, uploader(repo), as_, claims).also { advanceUntilIdle() }
 
     @Test
     fun `staff mark a found item as handed in at the desk, and can undo it`() = runTest(main.dispatcher) {
@@ -72,7 +77,7 @@ class DetailViewModelTest {
 
     @Test
     fun `loads the item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("theirs", repo, uploader(repo), profile)
+        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims)
         advanceUntilIdle()
         assertEquals("theirs", vm.state.value.item?.id)
         assertFalse(vm.state.value.loading)
@@ -80,7 +85,7 @@ class DetailViewModelTest {
 
     @Test
     fun `deletes my own item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("mine", repo, uploader(repo), profile)
+        val vm = DetailViewModel("mine", repo, uploader(repo), profile, claims)
         advanceUntilIdle()
         vm.delete(); advanceUntilIdle()
         assertEquals(listOf("mine"), repo.deleted)
@@ -89,7 +94,7 @@ class DetailViewModelTest {
 
     @Test
     fun `never tries to delete someone else's item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("theirs", repo, uploader(repo), profile)
+        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims)
         advanceUntilIdle()
         vm.delete(); advanceUntilIdle()
         assertTrue(repo.deleted.isEmpty())
@@ -98,7 +103,7 @@ class DetailViewModelTest {
     @Test
     fun `shows an error when loading fails, and retry works`() = runTest(main.dispatcher) {
         repo.failNext = IOException("offline")
-        val vm = DetailViewModel("theirs", repo, uploader(repo), profile)
+        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims)
         advanceUntilIdle()
         assertNotNull(vm.state.value.error)
 
@@ -108,7 +113,7 @@ class DetailViewModelTest {
 
     @Test
     fun `adds photos to my item up to the limit, then shows them`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("mine", repo, uploader(repo), profile)
+        val vm = DetailViewModel("mine", repo, uploader(repo), profile, claims)
         advanceUntilIdle()
 
         vm.addPhotos(listOf("content://1", "content://2", "content://3", "content://4"))
@@ -122,7 +127,7 @@ class DetailViewModelTest {
 
     @Test
     fun `removes a photo from my item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("mine", repo, uploader(repo), profile)
+        val vm = DetailViewModel("mine", repo, uploader(repo), profile, claims)
         advanceUntilIdle()
         vm.addPhotos(listOf("content://1")); advanceUntilIdle()
         val photoId = vm.state.value.item!!.photos.single().id
@@ -134,9 +139,104 @@ class DetailViewModelTest {
 
     @Test
     fun `can't add photos to someone else's item`() = runTest(main.dispatcher) {
-        val vm = DetailViewModel("theirs", repo, uploader(repo), profile)
+        val vm = DetailViewModel("theirs", repo, uploader(repo), profile, claims)
         advanceUntilIdle()
         vm.addPhotos(listOf("content://1")); advanceUntilIdle()
         assertTrue(repo.uploads.isEmpty())
+    }
+
+    // --- claims (decision 0018) --------------------------------------------------
+
+    @Test
+    fun `someone else's open found item can be claimed with an answer`() = runTest(main.dispatcher) {
+        val vm = open("found")
+        assertTrue(vm.state.value.canClaim)
+
+        assertTrue(vm.submitClaim("  A cat sticker on the lid  ")); advanceUntilIdle()
+
+        assertEquals(listOf("claim:found:A cat sticker on the lid"), claims.calls)
+        assertEquals(ClaimStatus.PENDING, vm.state.value.myClaim?.status)
+        assertFalse("one live claim at a time", vm.state.value.canClaim)
+    }
+
+    @Test
+    fun `a too-short answer isn't sent`() = runTest(main.dispatcher) {
+        val vm = open("found")
+        assertFalse(vm.submitClaim("ok")); advanceUntilIdle()
+        assertTrue(claims.calls.isEmpty())
+        assertNotNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `nothing to claim on lost, closed or my own items`() = runTest(main.dispatcher) {
+        assertFalse(open("theirs").state.value.canClaim)
+        assertFalse(open("returned").state.value.canClaim)
+        assertFalse(open("myfound").state.value.canClaim)
+    }
+
+    @Test
+    fun `a pending claim can be withdrawn, then made again`() = runTest(main.dispatcher) {
+        claims.claims = listOf(claim("c1", "found", mine = true))
+        val vm = open("found")
+        assertFalse(vm.state.value.canClaim)
+
+        vm.withdraw("c1"); advanceUntilIdle()
+
+        assertEquals(ClaimStatus.WITHDRAWN, vm.state.value.myClaim?.status)
+        assertTrue(vm.state.value.canClaim)
+    }
+
+    @Test
+    fun `a rejected claimant can't claim again`() = runTest(main.dispatcher) {
+        claims.claims = listOf(claim("c1", "found", ClaimStatus.REJECTED, mine = true))
+        assertFalse(open("found").state.value.canClaim)
+    }
+
+    @Test
+    fun `the decider sees waiting claims and approves one, which reloads the item`() = runTest(main.dispatcher) {
+        claims.claims = listOf(claim("c2", "myfound", answer = "Wrong"), claim("c1", "myfound"))
+        claims.canDecide = setOf("myfound")
+        val vm = open("myfound")
+        assertTrue(vm.state.value.canDecide)
+        assertEquals(listOf("c2", "c1"), vm.state.value.toDecide.map { it.id })
+
+        repo.all = repo.all.map { if (it.id == "myfound") it.copy(status = "CLAIMED") else it }
+        vm.approve("c1"); advanceUntilIdle()
+
+        assertEquals("CLAIMED", vm.state.value.item?.status)
+        assertEquals(listOf("c2"), vm.state.value.toDecide.map { it.id })
+        assertEquals(listOf("c1"), vm.state.value.decided.map { it.id })
+    }
+
+    @Test
+    fun `the decider can reject with a note`() = runTest(main.dispatcher) {
+        claims.claims = listOf(claim("c1", "myfound"))
+        claims.canDecide = setOf("myfound")
+        val vm = open("myfound")
+        vm.reject("c1", "  The lid is red  "); advanceUntilIdle()
+        assertEquals(listOf("reject:c1:The lid is red"), claims.calls)
+        assertTrue(vm.state.value.toDecide.isEmpty())
+    }
+
+    @Test
+    fun `desk staff decide and can't claim, whatever the server says wins`() = runTest(main.dispatcher) {
+        claims.claims = listOf(claim("c1", "found"))
+        claims.canDecide = setOf("found")
+        val vm = open("found", staff)
+        assertTrue(vm.state.value.canDecide)
+        assertFalse(vm.state.value.canClaim)
+        assertEquals(1, vm.state.value.toDecide.size)
+    }
+
+    @Test
+    fun `a failed decision shows the server's message and the latest claims`() = runTest(main.dispatcher) {
+        claims.claims = listOf(claim("c1", "myfound"))
+        claims.canDecide = setOf("myfound")
+        val vm = open("myfound")
+        claims.failNext = IOException("offline")
+        vm.approve("c1"); advanceUntilIdle()
+        assertNotNull(vm.state.value.error)
+        assertFalse(vm.state.value.claimBusy)
+        assertEquals(1, vm.state.value.toDecide.size)
     }
 }

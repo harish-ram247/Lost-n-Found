@@ -180,6 +180,19 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit, onCreated: (String) ->
                 )
             }
 
+            if (form.type == ItemType.FOUND) {
+                OutlinedTextField(
+                    value = form.claimQuestion,
+                    onValueChange = vm::setClaimQuestion,
+                    label = { Text("Question for the owner (optional)") },
+                    placeholder = { Text("What's on the keyring?") },
+                    supportingText = {
+                        Text("Anyone can read this, so don't give the answer away. Leave it out of the description too.")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             form.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             Button(onClick = vm::submit, enabled = !form.submitting, modifier = Modifier.fillMaxWidth()) {

@@ -67,6 +67,8 @@ data class Item(
     /** When the server deletes the item and its photos, 7 days after it expires. */
     val deletesAt: String? = null,
     val mine: Boolean,
+    /** FOUND items: what a claimant must answer. */
+    val claimQuestion: String? = null,
     val photos: List<PhotoRef> = emptyList(),
 )
 
@@ -82,6 +84,7 @@ data class CreateItemRequest(
     val placeNote: String,
     val eventTime: String,
     val custody: Custody? = null,
+    val claimQuestion: String? = null,
 )
 
 @Serializable
@@ -93,6 +96,50 @@ data class Me(val email: String, val displayName: String? = null, val role: Stri
 /** Staff only: record where a found item is held. */
 @Serializable
 data class SetCustodyRequest(val custody: Custody)
+
+// --- Claims (backend/.../claim/ClaimModel.kt, decision 0018) ---
+
+enum class ClaimStatus(val label: String) {
+    PENDING("Waiting for a decision"),
+    APPROVED("Approved"),
+    REJECTED("Not accepted"),
+    WITHDRAWN("Withdrawn"),
+}
+
+@Serializable
+data class Claim(
+    val id: String,
+    val itemId: String,
+    val itemTitle: String,
+    val status: ClaimStatus,
+    val question: String,
+    val answer: String,
+    val decisionNote: String? = null,
+    val createdAt: String,
+    val decidedAt: String? = null,
+    /** True when the signed-in user made this claim. */
+    val mine: Boolean,
+    /** After approval: what to do next. */
+    val handover: String? = null,
+    /** After approval: the other side's email. */
+    val contactEmail: String? = null,
+)
+
+@Serializable
+data class ItemClaims(
+    /** The server decides who decides (the finder, or desk staff for items at the desk). */
+    val canDecide: Boolean,
+    val claims: List<Claim>,
+)
+
+@Serializable
+data class MyClaims(val claims: List<Claim>)
+
+@Serializable
+data class CreateClaimRequest(val answer: String)
+
+@Serializable
+data class RejectClaimRequest(val note: String? = null)
 
 /** The backend's endpoints. Retrofit generates the HTTP code from these declarations. */
 interface LostnFoundApi {
@@ -129,4 +176,22 @@ interface LostnFoundApi {
 
     @DELETE("api/photos/{id}")
     suspend fun deletePhoto(@Path("id") photoId: String): Response<Unit>
+
+    @POST("api/items/{id}/claims")
+    suspend fun claim(@Path("id") itemId: String, @Body request: CreateClaimRequest): Claim
+
+    @GET("api/items/{id}/claims")
+    suspend fun claimsOn(@Path("id") itemId: String): ItemClaims
+
+    @GET("api/me/claims")
+    suspend fun myClaims(): MyClaims
+
+    @POST("api/claims/{id}/approve")
+    suspend fun approveClaim(@Path("id") claimId: String): Claim
+
+    @POST("api/claims/{id}/reject")
+    suspend fun rejectClaim(@Path("id") claimId: String, @Body request: RejectClaimRequest): Claim
+
+    @POST("api/claims/{id}/withdraw")
+    suspend fun withdrawClaim(@Path("id") claimId: String): Claim
 }

@@ -12,6 +12,8 @@ class BadRequestException(message: String) : ApiException(HttpStatus.BAD_REQUEST
 class ForbiddenException(message: String) : ApiException(HttpStatus.FORBIDDEN, message)
 class NotFoundException(message: String) : ApiException(HttpStatus.NOT_FOUND, message)
 class ConflictException(message: String) : ApiException(HttpStatus.CONFLICT, message)
+/** A limit was reached (claims per day, a temporary block). The client should wait, not retry at once. */
+class TooManyRequestsException(message: String) : ApiException(HttpStatus.TOO_MANY_REQUESTS, message)
 
 /** Turns ApiExceptions into RFC 9457 problem-details JSON. */
 @RestControllerAdvice

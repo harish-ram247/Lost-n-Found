@@ -25,7 +25,7 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
     private val select = """
         SELECT i.id, i.type, i.reporter_id, i.title, i.description, i.category, i.attributes::text AS attributes,
                i.place_id, p.name AS place_name, i.place_note, i.event_time, i.custody, i.status,
-               i.created_at, i.expires_at
+               i.created_at, i.expires_at, i.claim_question
         FROM items i
         LEFT JOIN places p ON p.id = i.place_id
     """.trimIndent()
@@ -47,6 +47,7 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
             status = ItemStatus.valueOf(rs.getString("status")),
             createdAt = rs.getObject("created_at", OffsetDateTime::class.java).toInstant(),
             expiresAt = rs.getObject("expires_at", OffsetDateTime::class.java).toInstant(),
+            claimQuestion = rs.getString("claim_question"),
         )
     }
 
@@ -54,9 +55,9 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
         jdbc.sql(
             """
             INSERT INTO items (type, reporter_id, title, description, category, attributes,
-                               place_id, place_note, event_time, custody, created_at, expires_at)
+                               place_id, place_note, event_time, custody, created_at, expires_at, claim_question)
             VALUES (:type, :reporterId, :title, :description, :category, CAST(:attributes AS jsonb),
-                    :placeId, :placeNote, :eventTime, :custody, :createdAt, :expiresAt)
+                    :placeId, :placeNote, :eventTime, :custody, :createdAt, :expiresAt, :claimQuestion)
             RETURNING id
             """,
         )
@@ -72,6 +73,7 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
             .param("custody", req.custody?.name)
             .param("createdAt", now.toUtc())
             .param("expiresAt", expiresAt.toUtc())
+            .param("claimQuestion", req.claimQuestion?.trim()?.ifEmpty { null })
             .query(UUID::class.java)
             .single()
 
@@ -164,6 +166,13 @@ class ItemRepository(private val jdbc: JdbcClient, private val json: JsonMapper)
     fun updateCustody(id: UUID, custody: Custody): Boolean =
         jdbc.sql("UPDATE items SET custody = :custody WHERE id = :id")
             .param("custody", custody.name)
+            .param("id", id)
+            .update() == 1
+
+    /** Claims: an approved claim takes the item out of the feed. */
+    fun updateStatus(id: UUID, status: ItemStatus): Boolean =
+        jdbc.sql("UPDATE items SET status = :status WHERE id = :id")
+            .param("status", status.name)
             .param("id", id)
             .update() == 1
 

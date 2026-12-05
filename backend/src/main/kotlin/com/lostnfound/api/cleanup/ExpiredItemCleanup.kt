@@ -59,8 +59,11 @@ class ExpiredItemCleanup(
     }
 }
 
-/** Turns on @Scheduled jobs. Tests switch it off with app.cleanup.enabled=false and call run() directly. */
+/**
+ * Turns on @Scheduled jobs (this cleanup and the notification outbox). Tests switch it off with
+ * app.jobs.enabled=false and call each job's run() directly, so nothing runs behind their back.
+ */
 @Configuration
 @EnableScheduling
-@ConditionalOnProperty("app.cleanup.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty("app.jobs.enabled", havingValue = "true", matchIfMissing = true)
 class SchedulingConfig

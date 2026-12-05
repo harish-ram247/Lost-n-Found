@@ -37,6 +37,8 @@ data class ReportForm(
     val custody: Custody? = null,
     /** Security desk staff see the custody choice. Loaded from the server when the form opens. */
     val staff: Boolean = false,
+    /** FOUND only: the finder's question for claimants (decision 0018). Blank: the server's default. */
+    val claimQuestion: String = "",
     /** Picked photos (content:// addresses), uploaded after the item is created. */
     val photos: List<String> = emptyList(),
     val submitting: Boolean = false,
@@ -82,6 +84,7 @@ class ReportViewModel @Inject constructor(
     fun setCategory(v: Category) = _form.update { it.copy(category = v, error = null) }
     fun setPlaceNote(v: String) = _form.update { it.copy(placeNote = v.take(MAX_PLACE), error = null) }
     fun setDate(v: LocalDate) = _form.update { it.copy(date = v, error = null) }
+    fun setClaimQuestion(v: String) = _form.update { it.copy(claimQuestion = v.take(MAX_QUESTION), error = null) }
     fun setCustody(v: Custody) = _form.update { if (it.staff) it.copy(custody = v, error = null) else it }
 
     private fun defaultCustody(staff: Boolean) = if (staff) Custody.AT_DESK else Custody.WITH_FINDER
@@ -115,6 +118,8 @@ class ReportViewModel @Inject constructor(
                             f.staff -> f.custody
                             else -> Custody.WITH_FINDER // the server refuses AT_DESK from members
                         },
+                        // Only found items have one; the server refuses it on lost items.
+                        claimQuestion = f.claimQuestion.trim().takeIf { f.type == ItemType.FOUND && it.isNotEmpty() },
                     ),
                 )
                 // The item exists now. Photo failures don't undo it; they're reported instead.
@@ -147,6 +152,8 @@ class ReportViewModel @Inject constructor(
         f.date.isAfter(today) -> "The date can't be in the future."
         f.date.isBefore(today.minusDays(MAX_DAYS_BACK)) -> "Only items from the last $MAX_DAYS_BACK days can be reported."
         f.type == ItemType.FOUND && f.staff && f.custody == null -> "Say who has the item now."
+        f.type == ItemType.FOUND && f.claimQuestion.isNotBlank() && f.claimQuestion.trim().length < MIN_QUESTION ->
+            "Make the question for the owner a little longer, or leave it empty."
         else -> null
     }
 
@@ -154,6 +161,8 @@ class ReportViewModel @Inject constructor(
         const val MAX_TITLE = 80
         const val MAX_DESCRIPTION = 1000
         const val MAX_PLACE = 200
+        const val MIN_QUESTION = 5
+        const val MAX_QUESTION = 200
         const val MAX_DAYS_BACK = 90L
     }
 }

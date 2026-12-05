@@ -3,7 +3,9 @@ package com.lostnfound.app.di
 import com.google.firebase.auth.FirebaseAuth
 import com.lostnfound.app.BuildConfig
 import com.lostnfound.app.data.AndroidPhotoCompressor
+import com.lostnfound.app.data.ApiClaimRepository
 import com.lostnfound.app.data.ApiItemRepository
+import com.lostnfound.app.data.ClaimRepository
 import com.lostnfound.app.data.ApiProfileRepository
 import com.lostnfound.app.data.AuthTokenInterceptor
 import com.lostnfound.app.data.DeviceApi
@@ -86,6 +88,9 @@ abstract class RepositoryModule {
     /** Whenever something asks for an ItemRepository, give it the real API one. */
     @Binds
     abstract fun itemRepository(impl: ApiItemRepository): ItemRepository
+
+    @Binds
+    abstract fun claimRepository(impl: ApiClaimRepository): ClaimRepository
 
     @Binds
     abstract fun profileRepository(impl: ApiProfileRepository): ProfileRepository
