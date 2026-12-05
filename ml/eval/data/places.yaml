@@ -1,0 +1,28 @@
+# Campus places used by the matching test set (decision 0023).
+#
+# DRAFT: typical places on an Indian engineering campus, made up before the Phase 1 places
+# list exists. Replace with the real list (and keep the ids, or update matching-set.yaml).
+# `building` groups places that are next to each other; a matching method may treat
+# "same building" as near.
+
+places:
+  - {id: library, name: "Main library", building: central}
+  - {id: reading-hall, name: "Library reading hall, 1st floor", building: central}
+  - {id: canteen, name: "Main canteen", building: food-court}
+  - {id: tea-shop, name: "Tea shop near the canteen", building: food-court}
+  - {id: a-block, name: "A block classrooms", building: a-block}
+  - {id: b-block, name: "B block classrooms", building: b-block}
+  - {id: cse-lab, name: "CSE lab, B block 2nd floor", building: b-block}
+  - {id: chem-lab, name: "Chemistry lab, C block", building: c-block}
+  - {id: workshop, name: "Mechanical workshop, C block", building: c-block}
+  - {id: admin-block, name: "Admin block and office", building: admin}
+  - {id: auditorium, name: "Main auditorium", building: admin}
+  - {id: boys-hostel, name: "Boys hostel", building: hostels}
+  - {id: girls-hostel, name: "Girls hostel", building: hostels}
+  - {id: mess, name: "Hostel mess", building: hostels}
+  - {id: ground, name: "Sports ground", building: sports}
+  - {id: gym, name: "Gym and indoor courts", building: sports}
+  - {id: bus-bay, name: "College bus bay", building: gate}
+  - {id: main-gate, name: "Main gate and security desk", building: gate}
+  - {id: parking, name: "Two-wheeler parking", building: gate}
+  - {id: xerox, name: "Xerox and stationery shop", building: food-court}

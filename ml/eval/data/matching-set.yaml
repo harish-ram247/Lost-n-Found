@@ -1,0 +1,602 @@
+# Matching test set (decision 0023). Hand-edited: read the rules before changing it.
+#
+# Each entry is ONE physical object:
+#   lost + found  a pair: the owner's report and the finder's report of the same object
+#   lost only     the owner's item was never handed in (no right answer exists)
+#   found only    nobody reported it lost: a distractor in every query
+#
+# Rules (checked by `python -m eval.check`):
+#   - split: dev or test, fixed for good. Tune on dev only; score test once, at the end.
+#   - difficulty: hard when a look-alike in the set could fool a method (two black wallets).
+#   - synthetic: true unless the text comes from a real post or interview. Unmarked = synthetic.
+#   - the found time can't be more than 3 hours before the lost time.
+#   - category on each side is what THAT person would pick; they may disagree, as in real posts.
+#   - finders often hold details back on purpose (the claim question checks them), so a found
+#     post is often vaguer than the lost one.
+#
+# All entries below are DRAFTS written for the first version of the set (2026-12-05).
+# Replace or edit them with real wording from Phase 1 interviews and campus groups.
+
+entries:
+
+  # --- Wallets and purses ---------------------------------------------------------------
+  - id: P001
+    split: dev
+    difficulty: hard
+    lost:  {title: "Black leather wallet", description: "Black leather wallet, Woodland brand, has my college ID, two ATM cards and some cash. Lost during lunch.", category: WALLET, place: canteen, time: 2026-11-02T13:10:00+05:30}
+    found: {title: "Wallet found in canteen", description: "Black wallet found under a table in the main canteen. Has cards inside. Contact to claim.", category: WALLET, place: canteen, time: 2026-11-02T14:05:00+05:30}
+  - id: P002
+    split: dev
+    difficulty: hard
+    lost:  {title: "brown wallet missing", description: "brown wallet with a torn corner, has aadhar card and bus pass. might have dropped in bus", category: WALLET, place: bus-bay, time: 2026-11-03T08:40:00+05:30}
+    found: {title: "Brown purse", description: "Brown gents purse found on route 12 bus, last seat. Handed to security.", category: WALLET, place: main-gate, time: 2026-11-03T09:30:00+05:30}
+  - id: P003
+    split: test
+    difficulty: hard
+    lost:  {title: "Black wallet", description: "Lost my black wallet near library. Small one, Wildcraft, has a photo of my family inside.", category: WALLET, place: library, time: 2026-11-04T16:00:00+05:30}
+    found: {title: "Small black wallet", description: "Found a small black wallet on the library steps.", category: WALLET, place: library, time: 2026-11-04T17:20:00+05:30}
+  - id: P004
+    split: dev
+    difficulty: easy
+    lost:  {title: "Pink purse with zip", description: "Pink zip purse, has a keychain of a cat, coins and my metro card. Girls hostel common room.", category: WALLET, place: girls-hostel, time: 2026-11-05T21:00:00+05:30}
+    found: {title: "Pink coin purse", description: "Pink purse with cat keychain found in hostel common room", category: WALLET, place: girls-hostel, time: 2026-11-06T07:45:00+05:30}
+  - id: P005
+    split: dev
+    difficulty: hard
+    lost:  {title: "wallet lost da", description: "black wallet lost somewhere b block or xerox shop. license inside pls help", category: WALLET, place: b-block, time: 2026-11-06T11:00:00+05:30}
+    found: {title: "Wallet at xerox shop", description: "Someone left a black wallet at the xerox counter. Shop anna has given it to me, contact.", category: WALLET, place: xerox, time: 2026-11-06T12:15:00+05:30}
+  - id: P006
+    split: test
+    difficulty: easy
+    lost:  {title: "Blue denim wallet", description: "Blue denim fabric wallet with velcro. Has library card and 500 rupees.", category: WALLET, place: reading-hall, time: 2026-11-02T15:30:00+05:30}
+    found: {title: "Blue cloth wallet", description: "Blue velcro wallet found in reading hall, 1st floor.", category: WALLET, place: reading-hall, time: 2026-11-02T18:00:00+05:30}
+  - id: P007
+    split: dev
+    difficulty: hard
+    lost:  {title: "Black wallet lost at ground", description: "Left my wallet on the bench during football practice. Black, Levis, slightly faded.", category: WALLET, place: ground, time: 2026-11-03T17:45:00+05:30}
+    found: {title: "Wallet", description: "found near sports ground bench", category: WALLET, place: ground, time: 2026-11-03T19:00:00+05:30}
+  - id: P008
+    split: dev
+    difficulty: easy
+    lost:  {title: "Red clutch", description: "Red clutch purse with golden chain strap, lost after the cultural event in auditorium.", category: WALLET, place: auditorium, time: 2026-11-04T20:30:00+05:30}
+    found: {title: "Red ladies bag (small)", description: "Small red bag with golden strap left on a seat in the auditorium after the event.", category: BAG, place: auditorium, time: 2026-11-04T21:15:00+05:30}
+
+  # --- ID cards and passes --------------------------------------------------------------
+  - id: P009
+    split: test
+    difficulty: hard
+    lost:  {title: "College ID card", description: "Lost my college ID card, name Priya S, 3rd year ECE. Blue lanyard.", category: ID_CARD, place: a-block, time: 2026-11-02T10:00:00+05:30}
+    found: {title: "ID card found", description: "College ID with blue tag found in A block corridor. ECE student.", category: ID_CARD, place: a-block, time: 2026-11-02T11:30:00+05:30}
+  - id: P010
+    split: dev
+    difficulty: hard
+    lost:  {title: "ID card missing", description: "my id card missing since morning. 2nd yr mech. red lanyard with college name", category: ID_CARD, place: workshop, time: 2026-11-03T09:00:00+05:30}
+    found: {title: "ID card with red lanyard", description: "Mechanical dept ID card, found in workshop near the lathe.", category: ID_CARD, place: workshop, time: 2026-11-03T12:40:00+05:30}
+  - id: P011
+    split: dev
+    difficulty: easy
+    lost:  {title: "Bus pass", description: "College bus pass for route 7, in a transparent plastic cover. Name Arun K.", category: ID_CARD, place: bus-bay, time: 2026-11-04T17:10:00+05:30}
+    found: {title: "Bus pass in plastic cover", description: "Route 7 bus pass found at bus bay", category: ID_CARD, place: bus-bay, time: 2026-11-04T17:40:00+05:30}
+  - id: P012
+    split: test
+    difficulty: hard
+    lost:  {title: "ID card", description: "Lost ID card near canteen. CSE final year. It has a sticker of a rocket on the back.", category: ID_CARD, place: canteen, time: 2026-11-05T13:00:00+05:30}
+    found: {title: "College ID", description: "ID card picked up at the tea shop. CSE dept.", category: ID_CARD, place: tea-shop, time: 2026-11-05T15:20:00+05:30}
+  - id: P013
+    split: dev
+    difficulty: easy
+    lost:  {title: "Aadhaar card lost", description: "Original aadhaar card lost, kept inside my record notebook cover, probably fell out in chem lab.", category: ID_CARD, place: chem-lab, time: 2026-11-06T10:30:00+05:30}
+    found: {title: "Aadhaar card", description: "Aadhaar card found on the floor of chemistry lab. Handed over to the lab assistant.", category: ID_CARD, place: chem-lab, time: 2026-11-06T13:00:00+05:30}
+  - id: P014
+    split: dev
+    difficulty: hard
+    lost:  {title: "Hostel ID", description: "Hostel ID card lost, boys hostel block 2, room 214. Needed for mess entry", category: ID_CARD, place: mess, time: 2026-11-02T08:15:00+05:30}
+    found: {title: "Hostel card", description: "Boys hostel ID found at mess entrance", category: ID_CARD, place: mess, time: 2026-11-02T09:00:00+05:30}
+  - id: P015
+    split: test
+    difficulty: easy
+    lost:  {title: "Driving licence", description: "Lost my driving licence, two wheeler, near the parking. Smart card type.", category: ID_CARD, place: parking, time: 2026-11-03T09:20:00+05:30}
+    found: {title: "Licence card", description: "DL smart card found in two wheeler parking area.", category: ID_CARD, place: parking, time: 2026-11-03T10:05:00+05:30}
+  - id: P016
+    split: dev
+    difficulty: hard
+    lost:  {title: "ID card + lanyard", description: "ID card in a black holder with green lanyard. IT department.", category: ID_CARD, place: cse-lab, time: 2026-11-04T14:00:00+05:30}
+    found: {title: "ID card", description: "ID card in black holder found in CSE lab 2nd floor", category: ID_CARD, place: cse-lab, time: 2026-11-04T16:30:00+05:30}
+
+  # --- Keys -----------------------------------------------------------------------------
+  - id: P017
+    split: dev
+    difficulty: hard
+    lost:  {title: "Bike keys", description: "Honda Activa key with a small Spiderman keychain. Lost near parking.", category: KEYS, place: parking, time: 2026-11-02T16:30:00+05:30}
+    found: {title: "Scooty key found", description: "Two wheeler key with a red keychain found in parking.", category: KEYS, place: parking, time: 2026-11-02T17:10:00+05:30}
+  - id: P018
+    split: test
+    difficulty: hard
+    lost:  {title: "Room keys", description: "bunch of 3 keys, hostel room and cupboard, steel ring. lost in boys hostel or mess", category: KEYS, place: boys-hostel, time: 2026-11-03T22:00:00+05:30}
+    found: {title: "Keys bunch", description: "Set of keys on a steel ring found in the mess.", category: KEYS, place: mess, time: 2026-11-04T08:00:00+05:30}
+  - id: P019
+    split: dev
+    difficulty: hard
+    lost:  {title: "Car key", description: "Maruti car key with remote, black cover. I think I dropped it at the main gate.", category: KEYS, place: main-gate, time: 2026-11-04T18:00:00+05:30}
+    found: {title: "Car remote key", description: "Car key with remote handed in at the security desk.", category: KEYS, place: main-gate, time: 2026-11-04T18:20:00+05:30}
+  - id: P020
+    split: dev
+    difficulty: easy
+    lost:  {title: "Locker key", description: "Small gym locker key on a yellow plastic tag, number 23.", category: KEYS, place: gym, time: 2026-11-05T19:00:00+05:30}
+    found: {title: "Locker key with tag", description: "Locker key, yellow tag, found near the indoor courts.", category: KEYS, place: gym, time: 2026-11-05T20:30:00+05:30}
+  - id: P021
+    split: test
+    difficulty: hard
+    lost:  {title: "keys lost", description: "cycle key and house key on a Bajaj keychain. lost between bus bay and A block", category: KEYS, place: a-block, time: 2026-11-06T08:50:00+05:30}
+    found: {title: "Two keys", description: "Found two keys with a keychain on the path from the bus bay.", category: KEYS, place: bus-bay, time: 2026-11-06T09:30:00+05:30}
+  - id: P022
+    split: dev
+    difficulty: hard
+    lost:  {title: "Bike key with bottle opener", description: "Yamaha FZ key on a bottle opener keychain. Lost in the canteen I think.", category: KEYS, place: canteen, time: 2026-11-02T13:30:00+05:30}
+    found: {title: "Bike key", description: "Bike key with bottle opener found on canteen table.", category: KEYS, place: canteen, time: 2026-11-02T14:00:00+05:30}
+  - id: P023
+    split: dev
+    difficulty: easy
+    lost:  {title: "Lab cupboard keys", description: "Keys of the project lab cupboard, tied with a white thread, tagged PL-3.", category: KEYS, place: cse-lab, time: 2026-11-03T17:00:00+05:30}
+    found: {title: "Keys with label", description: "Two small keys tied with thread, label says PL-3.", category: KEYS, place: b-block, time: 2026-11-04T09:15:00+05:30}
+  - id: P024
+    split: test
+    difficulty: hard
+    lost:  {title: "Scooty key", description: "TVS Jupiter key with a pink pom pom keychain, girls hostel parking", category: KEYS, place: girls-hostel, time: 2026-11-04T18:00:00+05:30}
+    found: {title: "Key with pom pom", description: "Scooter key with pink fluffy keychain found near the hostel gate.", category: KEYS, place: girls-hostel, time: 2026-11-04T19:10:00+05:30}
+
+  # --- Bottles --------------------------------------------------------------------------
+  - id: P025
+    split: dev
+    difficulty: hard
+    lost:  {title: "Blue Milton bottle", description: "Blue steel Milton bottle, 1 litre, has a dent near the bottom and my name scratched on it.", category: BOTTLE, place: library, time: 2026-11-02T12:00:00+05:30}
+    found: {title: "Steel bottle", description: "Blue steel water bottle left in the library.", category: BOTTLE, place: library, time: 2026-11-02T18:00:00+05:30}
+  - id: P026
+    split: dev
+    difficulty: hard
+    lost:  {title: "water bottle missing", description: "blue bottle missing near canteen da. cello brand plastic one with stickers", category: BOTTLE, place: canteen, time: 2026-11-03T13:00:00+05:30}
+    found: {title: "Blue plastic bottle", description: "Plastic water bottle with stickers found at canteen wash area.", category: BOTTLE, place: canteen, time: 2026-11-03T14:30:00+05:30}
+  - id: P027
+    split: test
+    difficulty: hard
+    lost:  {title: "Black sipper bottle", description: "Black sipper bottle with a straw lid, Decathlon. Left it in A block room 204.", category: BOTTLE, place: a-block, time: 2026-11-04T11:00:00+05:30}
+    found: {title: "Black bottle", description: "Black sipper found in A block second floor classroom.", category: BOTTLE, place: a-block, time: 2026-11-04T16:00:00+05:30}
+  - id: P028
+    split: dev
+    difficulty: hard
+    lost:  {title: "Bottle lost at ground", description: "Green Decathlon bottle, 750ml, lost after cricket practice.", category: BOTTLE, place: ground, time: 2026-11-05T18:00:00+05:30}
+    found: {title: "Green bottle", description: "green water bottle near the pavilion", category: BOTTLE, place: ground, time: 2026-11-06T07:30:00+05:30}
+  - id: P029
+    split: dev
+    difficulty: hard
+    lost:  {title: "Flask", description: "Silver vacuum flask, Borosil, keeps tea hot. Lost in the reading hall.", category: BOTTLE, place: reading-hall, time: 2026-11-06T16:00:00+05:30}
+    found: {title: "Steel flask", description: "Silver thermos flask found on a reading hall desk", category: BOTTLE, place: reading-hall, time: 2026-11-06T19:00:00+05:30}
+  - id: P030
+    split: test
+    difficulty: hard
+    lost:  {title: "blue bottle", description: "blue bottle lost", category: BOTTLE, place: b-block, time: 2026-11-02T10:00:00+05:30}
+    found: {title: "Water bottle", description: "Light blue steel bottle found in B block ground floor, near the notice board.", category: BOTTLE, place: b-block, time: 2026-11-02T12:00:00+05:30}
+  - id: P031
+    split: dev
+    difficulty: easy
+    lost:  {title: "Pink glass bottle", description: "Pink glass bottle with a silicone sleeve, has a flower print. Lost in the mess.", category: BOTTLE, place: mess, time: 2026-11-03T20:00:00+05:30}
+    found: {title: "Glass bottle with cover", description: "Glass water bottle with pink rubber cover found in mess", category: BOTTLE, place: mess, time: 2026-11-03T21:30:00+05:30}
+  - id: P032
+    split: dev
+    difficulty: hard
+    lost:  {title: "Gym shaker", description: "Black protein shaker bottle, MuscleBlaze, smells of whey lol. gym", category: BOTTLE, place: gym, time: 2026-11-04T07:30:00+05:30}
+    found: {title: "Shaker bottle", description: "Black shaker found in gym changing room", category: BOTTLE, place: gym, time: 2026-11-04T09:00:00+05:30}
+  - id: P033
+    split: test
+    difficulty: hard
+    lost:  {title: "Steel bottle (Milton)", description: "Milton thermosteel bottle, silver, with a black cap. Lost in bus route 3.", category: BOTTLE, place: bus-bay, time: 2026-11-05T08:30:00+05:30}
+    found: {title: "Bottle found in bus", description: "Silver steel bottle found in college bus, handed at security.", category: BOTTLE, place: main-gate, time: 2026-11-05T09:15:00+05:30}
+  - id: P034
+    split: dev
+    difficulty: easy
+    lost:  {title: "Copper bottle", description: "Copper water bottle with a hammered pattern, gift from my grandmother. Please return.", category: BOTTLE, place: admin-block, time: 2026-11-05T12:00:00+05:30}
+    found: {title: "Copper bottle", description: "Copper bottle found at the admin office counter.", category: BOTTLE, place: admin-block, time: 2026-11-05T15:00:00+05:30}
+
+  # --- Earphones, chargers and small electronics ----------------------------------------
+  - id: P035
+    split: dev
+    difficulty: hard
+    lost:  {title: "AirPods case", description: "White AirPods Pro case with a clear cover and a small scratch on the lid. Lost in the library.", category: ELECTRONICS, place: library, time: 2026-11-02T15:00:00+05:30}
+    found: {title: "Earbuds case", description: "White earbuds case found in the main library.", category: ELECTRONICS, place: library, time: 2026-11-02T17:30:00+05:30}
+  - id: P036
+    split: test
+    difficulty: hard
+    lost:  {title: "boAt earphones", description: "black boAt neckband earphones, rockerz 255. left in bus", category: ELECTRONICS, place: bus-bay, time: 2026-11-03T17:20:00+05:30}
+    found: {title: "Neckband found", description: "Black wireless neckband earphones found in college bus.", category: ELECTRONICS, place: main-gate, time: 2026-11-03T18:00:00+05:30}
+  - id: P037
+    split: dev
+    difficulty: hard
+    lost:  {title: "Earphones", description: "Wired earphones, white, with a mic. Lost in CSE lab.", category: OTHER, place: cse-lab, time: 2026-11-04T12:00:00+05:30}
+    found: {title: "Wired earphones", description: "White wired headset found plugged into a lab computer.", category: ELECTRONICS, place: cse-lab, time: 2026-11-04T16:00:00+05:30}
+  - id: P038
+    split: dev
+    difficulty: hard
+    lost:  {title: "Laptop charger", description: "Dell laptop charger, 65W, black, with a tape marked with my roll number.", category: ELECTRONICS, place: reading-hall, time: 2026-11-05T17:00:00+05:30}
+    found: {title: "Charger", description: "laptop charger left plugged in at reading hall", category: ELECTRONICS, place: reading-hall, time: 2026-11-05T20:00:00+05:30}
+  - id: P039
+    split: test
+    difficulty: hard
+    lost:  {title: "Phone charger", description: "Samsung type C fast charger with cable. White. Left in A block 101.", category: ELECTRONICS, place: a-block, time: 2026-11-06T13:00:00+05:30}
+    found: {title: "Mobile charger", description: "White charger with C type cable found in a classroom.", category: ELECTRONICS, place: a-block, time: 2026-11-06T15:30:00+05:30}
+  - id: P040
+    split: dev
+    difficulty: hard
+    lost:  {title: "Casio calculator", description: "Casio fx-991ES Plus, scientific calculator. My name written with marker on the back.", category: ELECTRONICS, place: a-block, time: 2026-11-02T12:30:00+05:30}
+    found: {title: "Scientific calculator", description: "Casio calculator found after the exam in A block.", category: ELECTRONICS, place: a-block, time: 2026-11-02T13:00:00+05:30}
+  - id: P041
+    split: dev
+    difficulty: hard
+    lost:  {title: "calculator lost", description: "casio 991ms calculator lost in exam hall b block, it has a crack on the screen", category: OTHER, place: b-block, time: 2026-11-03T12:30:00+05:30}
+    found: {title: "Calculator", description: "Calculator with cracked display found in B block exam hall.", category: ELECTRONICS, place: b-block, time: 2026-11-03T14:00:00+05:30}
+  - id: P042
+    split: test
+    difficulty: hard
+    lost:  {title: "Calculator", description: "Casio fx-82MS, grey. Lost in library.", category: ELECTRONICS, place: library, time: 2026-11-04T11:00:00+05:30}
+    found: {title: "Casio calc", description: "Grey Casio calculator on library table", category: ELECTRONICS, place: library, time: 2026-11-04T15:00:00+05:30}
+  - id: P043
+    split: dev
+    difficulty: hard
+    lost:  {title: "Power bank", description: "Mi power bank 10000mAh, black, has a crack on one side.", category: ELECTRONICS, place: canteen, time: 2026-11-05T13:20:00+05:30}
+    found: {title: "Power bank found", description: "Black power bank left on the canteen charging point.", category: ELECTRONICS, place: canteen, time: 2026-11-05T14:00:00+05:30}
+  - id: P044
+    split: dev
+    difficulty: easy
+    lost:  {title: "Pen drive", description: "SanDisk 32GB pen drive, red and black, has my project files. Lost in CSE lab.", category: ELECTRONICS, place: cse-lab, time: 2026-11-06T16:00:00+05:30}
+    found: {title: "USB drive", description: "Red pen drive left in a CSE lab system.", category: ELECTRONICS, place: cse-lab, time: 2026-11-06T17:00:00+05:30}
+  - id: P045
+    split: test
+    difficulty: easy
+    lost:  {title: "Smart watch", description: "Noise smartwatch, black strap, square dial. Removed it at the gym and forgot.", category: JEWELLERY, place: gym, time: 2026-11-06T19:00:00+05:30}
+    found: {title: "Smartwatch", description: "Black smartwatch found in gym near the dumbbells.", category: ELECTRONICS, place: gym, time: 2026-11-06T20:00:00+05:30}
+  - id: P046
+    split: dev
+    difficulty: hard
+    lost:  {title: "Phone lost", description: "Redmi Note 12, blue back, cracked screen guard, transparent cover with a 100 rupee note inside", category: ELECTRONICS, place: canteen, time: 2026-11-02T13:00:00+05:30}
+    found: {title: "Mobile phone found", description: "Redmi phone found in canteen. Locked. Call the number on the lock screen or claim here.", category: ELECTRONICS, place: canteen, time: 2026-11-02T13:30:00+05:30}
+  - id: P047
+    split: dev
+    difficulty: hard
+    lost:  {title: "iPhone", description: "iPhone 13, midnight black, MagSafe case. Lost in the auditorium during the seminar.", category: ELECTRONICS, place: auditorium, time: 2026-11-02T11:00:00+05:30}
+    found: {title: "Phone", description: "A black iPhone found under a seat in the auditorium", category: ELECTRONICS, place: auditorium, time: 2026-11-02T12:30:00+05:30}
+  - id: P048
+    split: test
+    difficulty: hard
+    lost:  {title: "mobile missing", description: "samsung phone missing near hostel. black colour, galaxy m series", category: ELECTRONICS, place: boys-hostel, time: 2026-11-03T21:30:00+05:30}
+    found: {title: "Samsung mobile", description: "Samsung phone found on the stairs of boys hostel block 1.", category: ELECTRONICS, place: boys-hostel, time: 2026-11-03T22:00:00+05:30}
+  - id: P049
+    split: dev
+    difficulty: easy
+    lost:  {title: "Bluetooth speaker", description: "Small JBL Go speaker, blue. Lost after the hostel day practice.", category: ELECTRONICS, place: girls-hostel, time: 2026-11-04T21:00:00+05:30}
+    found: {title: "Speaker", description: "Blue mini JBL speaker found in hostel lawn", category: ELECTRONICS, place: girls-hostel, time: 2026-11-05T08:00:00+05:30}
+  - id: P050
+    split: dev
+    difficulty: hard
+    lost:  {title: "Mouse", description: "Logitech wireless mouse, grey, with the USB receiver inside.", category: ELECTRONICS, place: cse-lab, time: 2026-11-04T12:00:00+05:30}
+    found: {title: "Wireless mouse", description: "Grey wireless mouse found in lab.", category: ELECTRONICS, place: cse-lab, time: 2026-11-04T16:00:00+05:30}
+  - id: P051
+    split: test
+    difficulty: hard
+    lost:  {title: "Earbuds", description: "OnePlus Nord buds, black case. dropped somewhere near tea shop", category: ELECTRONICS, place: tea-shop, time: 2026-11-05T16:30:00+05:30}
+    found: {title: "Black earbuds case", description: "Black TWS case found near the tea shop benches.", category: ELECTRONICS, place: tea-shop, time: 2026-11-05T17:00:00+05:30}
+  - id: P052
+    split: dev
+    difficulty: hard
+    lost:  {title: "Calculator Casio", description: "fx-991EX classwiz, dark blue. Lost in chem lab, has a sticker of my roll number.", category: ELECTRONICS, place: chem-lab, time: 2026-11-06T11:30:00+05:30}
+    found: {title: "Calculator found", description: "Casio calculator left in the chemistry lab.", category: ELECTRONICS, place: chem-lab, time: 2026-11-06T13:00:00+05:30}
+  - id: P053
+    split: dev
+    difficulty: hard
+    lost:  {title: "Type C cable", description: "1 metre braided type C cable, red. Left at the library charging desk.", category: ELECTRONICS, place: library, time: 2026-11-06T15:00:00+05:30}
+    found: {title: "Charging cable", description: "Red cable found at the library charging point", category: ELECTRONICS, place: library, time: 2026-11-06T18:00:00+05:30}
+  - id: P054
+    split: test
+    difficulty: easy
+    lost:  {title: "Headphones", description: "Sony over-ear headphones, WH-CH520, beige. Lost in the reading hall.", category: ELECTRONICS, place: reading-hall, time: 2026-11-02T14:00:00+05:30}
+    found: {title: "Beige headphones", description: "Over-ear headphones, cream colour, Sony, found in reading hall.", category: ELECTRONICS, place: reading-hall, time: 2026-11-02T16:00:00+05:30}
+
+  # --- Bags -----------------------------------------------------------------------------
+  - id: P055
+    split: dev
+    difficulty: hard
+    lost:  {title: "Black backpack", description: "Black American Tourister backpack with a laptop sleeve, has my notes and a lunch box.", category: BAG, place: library, time: 2026-11-03T18:00:00+05:30}
+    found: {title: "Backpack left in library", description: "Black backpack left in the library after closing. Kept with the librarian.", category: BAG, place: library, time: 2026-11-03T20:00:00+05:30}
+  - id: P056
+    split: dev
+    difficulty: hard
+    lost:  {title: "bag missing", description: "grey skybag missing from canteen. has records and a calculator", category: BAG, place: canteen, time: 2026-11-05T13:00:00+05:30}
+    found: {title: "Grey bag", description: "Grey college bag left on a canteen bench.", category: BAG, place: canteen, time: 2026-11-05T15:00:00+05:30}
+  - id: P057
+    split: test
+    difficulty: easy
+    lost:  {title: "Laptop bag", description: "HP laptop bag, black, with an HP Pavilion laptop inside. Lost in the auditorium.", category: BAG, place: auditorium, time: 2026-11-02T16:00:00+05:30}
+    found: {title: "Laptop bag found", description: "Laptop bag with laptop found in auditorium, given to security desk.", category: BAG, place: main-gate, time: 2026-11-02T17:30:00+05:30}
+  - id: P058
+    split: dev
+    difficulty: easy
+    lost:  {title: "Tote bag", description: "Cream canvas tote bag with a Van Gogh print, has a notebook and a pencil pouch.", category: BAG, place: xerox, time: 2026-11-04T12:00:00+05:30}
+    found: {title: "Cloth bag", description: "Canvas tote with a painting print left at the xerox shop.", category: BAG, place: xerox, time: 2026-11-04T13:00:00+05:30}
+  - id: P059
+    split: dev
+    difficulty: hard
+    lost:  {title: "Gym bag", description: "Black Nike duffel bag with shoes and a towel. Lost near the ground.", category: BAG, place: ground, time: 2026-11-06T18:30:00+05:30}
+    found: {title: "Sports bag", description: "black duffel bag near the ground pavilion", category: BAG, place: ground, time: 2026-11-07T07:00:00+05:30}
+  - id: P060
+    split: test
+    difficulty: hard
+    lost:  {title: "Pencil pouch", description: "Blue pencil pouch with pens, a scale and a compass box. Lost in A block.", category: OTHER, place: a-block, time: 2026-11-03T11:00:00+05:30}
+    found: {title: "Pouch", description: "Blue zip pouch with stationery found in classroom", category: BAG, place: a-block, time: 2026-11-03T14:00:00+05:30}
+
+  # --- Clothing -------------------------------------------------------------------------
+  - id: P061
+    split: dev
+    difficulty: hard
+    lost:  {title: "Black hoodie", description: "Black hoodie, H&M, size M, has a small hole on the left sleeve. Left in CSE lab.", category: CLOTHING, place: cse-lab, time: 2026-11-04T17:00:00+05:30}
+    found: {title: "Hoodie", description: "Black hooded sweatshirt left on a lab chair.", category: CLOTHING, place: cse-lab, time: 2026-11-04T18:30:00+05:30}
+  - id: P062
+    split: dev
+    difficulty: hard
+    lost:  {title: "Lab coat", description: "White lab coat with my name stitched on the pocket. Chemistry lab.", category: CLOTHING, place: chem-lab, time: 2026-11-05T12:30:00+05:30}
+    found: {title: "Apron found", description: "White lab apron found in chemistry lab", category: CLOTHING, place: chem-lab, time: 2026-11-05T16:00:00+05:30}
+  - id: P063
+    split: test
+    difficulty: hard
+    lost:  {title: "Jacket", description: "navy blue windcheater jacket, decathlon, lost at the bus bay in the rain", category: CLOTHING, place: bus-bay, time: 2026-11-06T17:30:00+05:30}
+    found: {title: "Blue jacket", description: "Dark blue rain jacket found at the bus stop shelter.", category: CLOTHING, place: bus-bay, time: 2026-11-06T18:30:00+05:30}
+  - id: P064
+    split: dev
+    difficulty: easy
+    lost:  {title: "Cap", description: "Red cap with an NY logo. Lost at the ground during the match.", category: CLOTHING, place: ground, time: 2026-11-03T17:00:00+05:30}
+    found: {title: "Red cap", description: "Red baseball cap found on the ground stands.", category: CLOTHING, place: ground, time: 2026-11-03T18:00:00+05:30}
+  - id: P065
+    split: dev
+    difficulty: hard
+    lost:  {title: "Workshop apron", description: "Blue workshop apron, size L, roll number on the inside collar.", category: CLOTHING, place: workshop, time: 2026-11-05T11:00:00+05:30}
+    found: {title: "Workshop coat", description: "Blue apron found near the fitting section.", category: CLOTHING, place: workshop, time: 2026-11-05T15:00:00+05:30}
+  - id: P066
+    split: test
+    difficulty: easy
+    lost:  {title: "Shawl", description: "Maroon woollen shawl with golden border, left in the auditorium after the function.", category: CLOTHING, place: auditorium, time: 2026-11-02T20:00:00+05:30}
+    found: {title: "Shawl found", description: "Maroon shawl found on an auditorium seat.", category: CLOTHING, place: auditorium, time: 2026-11-02T21:00:00+05:30}
+  - id: P067
+    split: dev
+    difficulty: easy
+    lost:  {title: "Shoes", description: "White Puma sports shoes, size 9. Left outside the gym.", category: CLOTHING, place: gym, time: 2026-11-04T19:30:00+05:30}
+    found: {title: "Pair of shoes", description: "white sports shoes left outside gym door", category: CLOTHING, place: gym, time: 2026-11-05T07:00:00+05:30}
+  - id: P068
+    split: dev
+    difficulty: hard
+    lost:  {title: "Grey sweater", description: "Grey sweater with a zip, slightly faded. Lost in the reading hall where the AC is cold.", category: CLOTHING, place: reading-hall, time: 2026-11-06T16:00:00+05:30}
+    found: {title: "Sweater", description: "Grey zip sweater left on reading hall chair", category: CLOTHING, place: reading-hall, time: 2026-11-06T19:00:00+05:30}
+
+  # --- Books and notes ------------------------------------------------------------------
+  - id: P069
+    split: test
+    difficulty: hard
+    lost:  {title: "Record notebook", description: "Physics record notebook, brown cover, all experiments done. Need it for viva!!", category: BOOKS, place: a-block, time: 2026-11-03T15:00:00+05:30}
+    found: {title: "Record note", description: "Record notebook with brown cover found in A block.", category: BOOKS, place: a-block, time: 2026-11-03T16:30:00+05:30}
+  - id: P070
+    split: dev
+    difficulty: hard
+    lost:  {title: "TOC textbook", description: "Theory of Computation book by Peter Linz, library copy. My name in pencil inside.", category: BOOKS, place: library, time: 2026-11-04T14:00:00+05:30}
+    found: {title: "Book found", description: "Peter Linz automata book found in reading hall.", category: BOOKS, place: reading-hall, time: 2026-11-04T17:00:00+05:30}
+  - id: P071
+    split: dev
+    difficulty: hard
+    lost:  {title: "notes lost", description: "DBMS class notes, long size notebook, spiral binding, green colour", category: BOOKS, place: b-block, time: 2026-11-06T12:00:00+05:30}
+    found: {title: "Green notebook", description: "Spiral notebook with green cover, subject notes, found in B block.", category: BOOKS, place: b-block, time: 2026-11-06T14:00:00+05:30}
+  - id: P072
+    split: test
+    difficulty: hard
+    lost:  {title: "Chemistry observation", description: "Chemistry observation notebook, white cover, lost in chem lab", category: BOOKS, place: chem-lab, time: 2026-11-02T11:00:00+05:30}
+    found: {title: "Observation book", description: "Observation note left in lab", category: OTHER, place: chem-lab, time: 2026-11-02T13:00:00+05:30}
+  - id: P073
+    split: dev
+    difficulty: easy
+    lost:  {title: "GATE book", description: "Made Easy GATE previous papers book for CSE, yellow cover, highlighted a lot.", category: BOOKS, place: library, time: 2026-11-04T18:00:00+05:30}
+    found: {title: "GATE prep book", description: "Made Easy GATE book with yellow cover found at library entrance.", category: BOOKS, place: library, time: 2026-11-04T19:00:00+05:30}
+  - id: P074
+    split: dev
+    difficulty: hard
+    lost:  {title: "Drawing sheets folder", description: "Engineering drawing sheets in a long black folder, 6 sheets done. Lost near workshop.", category: BOOKS, place: workshop, time: 2026-11-06T12:00:00+05:30}
+    found: {title: "Black folder", description: "Long folder with drawing sheets found in C block.", category: OTHER, place: chem-lab, time: 2026-11-06T15:00:00+05:30}
+  - id: P075
+    split: test
+    difficulty: easy
+    lost:  {title: "Novel", description: "The Alchemist paperback, Paulo Coelho, lost in the bus.", category: BOOKS, place: bus-bay, time: 2026-11-03T08:30:00+05:30}
+    found: {title: "Paulo Coelho book", description: "The Alchemist novel found in bus, given to security", category: BOOKS, place: main-gate, time: 2026-11-03T09:00:00+05:30}
+  - id: P076
+    split: dev
+    difficulty: hard
+    lost:  {title: "Notebook", description: "Classmate notebook, 200 pages, maths notes. Lost in A block.", category: BOOKS, place: a-block, time: 2026-11-05T12:00:00+05:30}
+    found: {title: "Classmate notebook", description: "Long Classmate notebook found in A block classroom.", category: BOOKS, place: a-block, time: 2026-11-05T15:00:00+05:30}
+
+  # --- Jewellery and accessories --------------------------------------------------------
+  - id: P077
+    split: dev
+    difficulty: easy
+    lost:  {title: "Gold chain", description: "Thin gold chain with a small heart pendant. Lost near the girls hostel, very important.", category: JEWELLERY, place: girls-hostel, time: 2026-11-04T19:00:00+05:30}
+    found: {title: "Chain found", description: "A gold coloured chain with a pendant found near hostel steps.", category: JEWELLERY, place: girls-hostel, time: 2026-11-05T08:00:00+05:30}
+  - id: P078
+    split: test
+    difficulty: easy
+    lost:  {title: "Silver ring", description: "Silver ring with a small blue stone. Removed it while washing hands in the canteen.", category: JEWELLERY, place: canteen, time: 2026-11-06T13:15:00+05:30}
+    found: {title: "Ring", description: "ring found at canteen handwash", category: JEWELLERY, place: canteen, time: 2026-11-06T13:45:00+05:30}
+  - id: P079
+    split: dev
+    difficulty: hard
+    lost:  {title: "Watch", description: "Titan analogue watch, brown leather strap, gift from dad. Lost at the ground.", category: JEWELLERY, place: ground, time: 2026-11-03T18:00:00+05:30}
+    found: {title: "Wrist watch", description: "Watch with leather strap found near the ground.", category: JEWELLERY, place: ground, time: 2026-11-04T07:00:00+05:30}
+  - id: P080
+    split: dev
+    difficulty: easy
+    lost:  {title: "Earring", description: "One gold jhumka earring fell off somewhere in the auditorium during the dance.", category: JEWELLERY, place: auditorium, time: 2026-11-05T19:00:00+05:30}
+    found: {title: "Jhumka", description: "Single gold jhumka found on the auditorium stage.", category: JEWELLERY, place: auditorium, time: 2026-11-05T20:30:00+05:30}
+  - id: P081
+    split: test
+    difficulty: hard
+    lost:  {title: "Bracelet", description: "Black beaded bracelet, lost near the tea shop", category: JEWELLERY, place: tea-shop, time: 2026-11-02T16:00:00+05:30}
+    found: {title: "Bead band", description: "Black bead wristband found near canteen.", category: OTHER, place: canteen, time: 2026-11-02T17:30:00+05:30}
+
+  # --- Spectacles, umbrellas, lunch boxes and other things ------------------------------
+  - id: P082
+    split: dev
+    difficulty: hard
+    lost:  {title: "Spectacles", description: "Black frame specs in a brown hard case. Power -2.5. Lost in the library.", category: OTHER, place: library, time: 2026-11-02T16:00:00+05:30}
+    found: {title: "Glasses with case", description: "Spectacles in a brown case found in library.", category: OTHER, place: library, time: 2026-11-02T18:30:00+05:30}
+  - id: P083
+    split: dev
+    difficulty: hard
+    lost:  {title: "Umbrella", description: "Black foldable umbrella, three fold, Popy brand. Left in A block.", category: OTHER, place: a-block, time: 2026-11-03T12:00:00+05:30}
+    found: {title: "Umbrella found", description: "Black umbrella left in A block corridor", category: OTHER, place: a-block, time: 2026-11-03T17:00:00+05:30}
+  - id: P084
+    split: test
+    difficulty: hard
+    lost:  {title: "umbrella missing", description: "blue umbrella with white polka dots missing from canteen umbrella stand", category: OTHER, place: canteen, time: 2026-11-05T13:30:00+05:30}
+    found: {title: "Polka dot umbrella", description: "Blue umbrella with dots found at the canteen.", category: OTHER, place: canteen, time: 2026-11-05T14:30:00+05:30}
+  - id: P085
+    split: dev
+    difficulty: easy
+    lost:  {title: "Lunch box", description: "Steel tiffin box, 3 tier, in a green bag. Lost in the bus.", category: OTHER, place: bus-bay, time: 2026-11-06T08:30:00+05:30}
+    found: {title: "Tiffin carrier", description: "Steel tiffin carrier in a green cloth bag found in college bus.", category: OTHER, place: main-gate, time: 2026-11-06T09:30:00+05:30}
+  - id: P086
+    split: dev
+    difficulty: hard
+    lost:  {title: "Sunglasses", description: "Ray-Ban aviator sunglasses, gold frame. Lost at the parking.", category: OTHER, place: parking, time: 2026-11-02T17:00:00+05:30}
+    found: {title: "Shades", description: "Sunglasses with gold frame found on a bike seat in parking", category: OTHER, place: parking, time: 2026-11-02T18:00:00+05:30}
+  - id: P087
+    split: test
+    difficulty: hard
+    lost:  {title: "Specs lost", description: "specs lost, thin metal frame, no case. somewhere in B block 2nd floor", category: OTHER, place: b-block, time: 2026-11-03T11:00:00+05:30}
+    found: {title: "Spectacles", description: "Metal frame glasses found in CSE lab.", category: OTHER, place: cse-lab, time: 2026-11-03T13:00:00+05:30}
+  - id: P088
+    split: dev
+    difficulty: easy
+    lost:  {title: "Cricket bat", description: "SG cricket bat with a black grip, my initials RS on the back.", category: OTHER, place: ground, time: 2026-11-04T18:30:00+05:30}
+    found: {title: "Bat", description: "Cricket bat left at the ground after the evening practice.", category: OTHER, place: ground, time: 2026-11-05T07:00:00+05:30}
+  - id: P089
+    split: dev
+    difficulty: hard
+    lost:  {title: "Lunch bag", description: "Blue lunch bag with a Milton box inside, lost in mess", category: BAG, place: mess, time: 2026-11-05T13:00:00+05:30}
+    found: {title: "Tiffin bag", description: "Blue bag with lunch box found in the mess.", category: OTHER, place: mess, time: 2026-11-05T14:00:00+05:30}
+  - id: P090
+    split: test
+    difficulty: easy
+    lost:  {title: "Badminton racket", description: "Yonex racket, red, in a black cover. Left at the indoor court.", category: OTHER, place: gym, time: 2026-11-06T20:00:00+05:30}
+    found: {title: "Racket", description: "Yonex badminton racket with cover found in indoor court.", category: OTHER, place: gym, time: 2026-11-06T21:00:00+05:30}
+  - id: P091
+    split: dev
+    difficulty: hard
+    lost:  {title: "Umbrella black", description: "Black long umbrella with a wooden handle.", category: OTHER, place: library, time: 2026-11-03T17:00:00+05:30}
+    found: {title: "Umbrella", description: "Long black umbrella, wooden handle, library entrance.", category: OTHER, place: library, time: 2026-11-03T18:30:00+05:30}
+  - id: P092
+    split: dev
+    difficulty: easy
+    lost:  {title: "Geometry box", description: "Camlin geometry box, blue, with compass and protractor. Lost in the drawing hall.", category: OTHER, place: workshop, time: 2026-11-04T11:00:00+05:30}
+    found: {title: "Instrument box", description: "Camlin box with compass found in C block drawing hall.", category: OTHER, place: workshop, time: 2026-11-04T12:30:00+05:30}
+  - id: P093
+    split: test
+    difficulty: hard
+    lost:  {title: "Water bottle and tiffin", description: "lunch box steel round one, with a blue bottle in a bag, forgot in canteen", category: OTHER, place: canteen, time: 2026-11-05T13:30:00+05:30}
+    found: {title: "Lunch box", description: "Round steel lunch box found on canteen table", category: OTHER, place: canteen, time: 2026-11-05T14:30:00+05:30}
+  - id: P094
+    split: dev
+    difficulty: easy
+    lost:  {title: "Hair clip", description: "Big brown claw clip, tortoise shell pattern. Silly but my favourite one!", category: OTHER, place: girls-hostel, time: 2026-11-06T08:00:00+05:30}
+    found: {title: "Claw clip", description: "Brown claw hair clip found in hostel corridor.", category: OTHER, place: girls-hostel, time: 2026-11-06T10:00:00+05:30}
+  - id: P095
+    split: dev
+    difficulty: hard
+    lost:  {title: "Earphones (wired)", description: "black earphones, boat bassheads, tangled, lost in bus", category: ELECTRONICS, place: bus-bay, time: 2026-11-02T08:30:00+05:30}
+    found: {title: "Earphones", description: "Black wired earphones found in college bus seat.", category: ELECTRONICS, place: main-gate, time: 2026-11-02T09:30:00+05:30}
+  - id: P096
+    split: test
+    difficulty: hard
+    lost:  {title: "Black wallet - urgent", description: "lost black wallet with pan card and debit card, near admin block office queue", category: WALLET, place: admin-block, time: 2026-11-02T11:00:00+05:30}
+    found: {title: "Wallet found at office", description: "Black wallet found at the admin office fee counter.", category: WALLET, place: admin-block, time: 2026-11-02T12:00:00+05:30}
+  - id: P097
+    split: dev
+    difficulty: hard
+    lost:  {title: "Keys", description: "Lost 2 keys with a Royal Enfield keychain near parking", category: KEYS, place: parking, time: 2026-11-03T09:00:00+05:30}
+    found: {title: "Royal Enfield key", description: "Bike key with RE keychain found in two wheeler parking.", category: KEYS, place: parking, time: 2026-11-03T09:40:00+05:30}
+  - id: P098
+    split: dev
+    difficulty: hard
+    lost:  {title: "Bottle lost", description: "steel bottle with a black cap, lost after the exam in B block", category: BOTTLE, place: b-block, time: 2026-11-03T12:30:00+05:30}
+    found: {title: "Steel bottle", description: "Steel water bottle with black lid found in B block exam hall.", category: BOTTLE, place: b-block, time: 2026-11-03T13:30:00+05:30}
+  - id: P099
+    split: test
+    difficulty: hard
+    lost:  {title: "ID card lost", description: "lost my college id near the ground, civil dept, 1st year", category: ID_CARD, place: ground, time: 2026-11-03T17:30:00+05:30}
+    found: {title: "ID card", description: "Civil department student ID found on the ground.", category: ID_CARD, place: ground, time: 2026-11-03T18:30:00+05:30}
+  - id: P100
+    split: dev
+    difficulty: hard
+    lost:  {title: "Charger", description: "Lenovo laptop charger with round pin, lost in the library.", category: ELECTRONICS, place: library, time: 2026-11-04T15:00:00+05:30}
+    found: {title: "Laptop adapter", description: "Lenovo adapter found plugged into a library socket.", category: ELECTRONICS, place: library, time: 2026-11-04T18:00:00+05:30}
+  - id: P101
+    split: dev
+    difficulty: easy
+    lost:  {title: "Wedding card bundle", description: "A bundle of wedding invitation cards in a yellow cover, for my sister's wedding. Left at xerox shop.", category: OTHER, place: xerox, time: 2026-11-04T12:00:00+05:30}
+    found: {title: "Invitation cards", description: "Yellow cover with wedding invitations left at the xerox shop.", category: OTHER, place: xerox, time: 2026-11-04T13:00:00+05:30}
+  - id: P102
+    split: test
+    difficulty: hard
+    lost:  {title: "Hoodie lost", description: "maroon college hoodie with the college logo, size L, left in bus", category: CLOTHING, place: bus-bay, time: 2026-11-05T08:30:00+05:30}
+    found: {title: "College hoodie", description: "Maroon hoodie with college logo found in bus route 5.", category: CLOTHING, place: main-gate, time: 2026-11-05T09:30:00+05:30}
+
+  # --- Found items nobody reported lost (distractors) -----------------------------------
+  - id: D01
+    found: {title: "Black wallet", description: "Black wallet found near the main gate.", category: WALLET, place: main-gate, time: 2026-11-04T09:00:00+05:30}
+  - id: D02
+    found: {title: "Blue bottle", description: "Blue steel bottle found in the library.", category: BOTTLE, place: library, time: 2026-11-02T17:00:00+05:30}
+  - id: D03
+    found: {title: "Casio calculator", description: "Casio scientific calculator found in A block exam hall.", category: ELECTRONICS, place: a-block, time: 2026-11-03T13:00:00+05:30}
+  - id: D04
+    found: {title: "White earbuds", description: "White earbuds case found in the canteen.", category: ELECTRONICS, place: canteen, time: 2026-11-05T14:00:00+05:30}
+  - id: D05
+    found: {title: "ID card", description: "Student ID card found at the bus bay. ECE dept.", category: ID_CARD, place: bus-bay, time: 2026-11-06T17:30:00+05:30}
+  - id: D06
+    found: {title: "Bike key", description: "Two wheeler key with no keychain, parking.", category: KEYS, place: parking, time: 2026-11-04T17:00:00+05:30}
+  - id: D07
+    found: {title: "Black umbrella", description: "Black folding umbrella left in B block.", category: OTHER, place: b-block, time: 2026-11-06T16:00:00+05:30}
+  - id: D08
+    found: {title: "Black backpack", description: "Black bag found in the reading hall.", category: BAG, place: reading-hall, time: 2026-11-05T19:00:00+05:30}
+  - id: D09
+    found: {title: "Hoodie", description: "Black hoodie left in the auditorium.", category: CLOTHING, place: auditorium, time: 2026-11-02T19:00:00+05:30}
+  - id: D10
+    found: {title: "Spectacles", description: "Glasses with black frame found at tea shop.", category: OTHER, place: tea-shop, time: 2026-11-04T16:00:00+05:30}
+  - id: D11
+    found: {title: "Record notebook", description: "Physics record found in B block.", category: BOOKS, place: b-block, time: 2026-11-04T12:00:00+05:30}
+  - id: D12
+    found: {title: "Phone charger", description: "White phone charger found in the mess.", category: ELECTRONICS, place: mess, time: 2026-11-03T21:00:00+05:30}
+
+  # --- Lost items never found -----------------------------------------------------------
+  - id: N01
+    lost:  {title: "Black wallet", description: "Black wallet lost on the way home, not sure where.", category: WALLET, place: bus-bay, time: 2026-11-05T17:30:00+05:30}
+  - id: N02
+    lost:  {title: "Gold ring", description: "Gold ring with initials engraved, lost in the gym.", category: JEWELLERY, place: gym, time: 2026-11-06T19:00:00+05:30}
+  - id: N03
+    lost:  {title: "Laptop", description: "Asus Vivobook laptop in a grey sleeve, lost in the library.", category: ELECTRONICS, place: library, time: 2026-11-03T16:00:00+05:30}
+  - id: N04
+    lost:  {title: "Bottle", description: "red bottle lost", category: BOTTLE, place: canteen, time: 2026-11-04T13:00:00+05:30}
+  - id: N05
+    lost:  {title: "Keys", description: "House keys with a Ganesha keychain lost somewhere in college.", category: KEYS, place: a-block, time: 2026-11-05T10:00:00+05:30}
+  - id: N06
+    lost:  {title: "Earphones", description: "Realme buds, yellow, lost in the auditorium.", category: ELECTRONICS, place: auditorium, time: 2026-11-06T12:00:00+05:30}
+  - id: N07
+    lost:  {title: "ID card", description: "Mech dept ID card lost near the workshop.", category: ID_CARD, place: workshop, time: 2026-11-02T11:00:00+05:30}
+  - id: N08
+    lost:  {title: "Jacket", description: "Olive green bomber jacket, lost in the canteen.", category: CLOTHING, place: canteen, time: 2026-11-03T13:00:00+05:30}
+  - id: N09
+    lost:  {title: "Pen drive", description: "HP 16GB pen drive, silver, lost in the xerox shop.", category: ELECTRONICS, place: xerox, time: 2026-11-04T12:00:00+05:30}
+  - id: N10
+    lost:  {title: "Notebook", description: "Physics notes, blue cover, lost in A block.", category: BOOKS, place: a-block, time: 2026-11-05T11:00:00+05:30}
+  - id: N11
+    lost:  {title: "Watch", description: "Fastrack watch, black dial, lost in the hostel.", category: JEWELLERY, place: boys-hostel, time: 2026-11-06T21:00:00+05:30}
+  - id: N12
+    lost:  {title: "Umbrella", description: "Red umbrella lost in the bus bay.", category: OTHER, place: bus-bay, time: 2026-11-02T17:30:00+05:30}

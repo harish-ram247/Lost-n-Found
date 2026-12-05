@@ -25,6 +25,77 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 4: matching test set
+
+**Did:**
+- New branch `phase-4/test-set` from `main` (`a940371`). Recorded [0023](decisions/0023-matching-test-set.md).
+- `ml/eval/`, the evaluation harness:
+  - `dataset.py` loads and validates the set;
+  - `metrics.py` computes recall@k and MRR;
+  - `methods.py` holds two reference methods, `random` and `category_time`;
+  - `run.py` prints a results table, and scores the test split only with `--final`;
+  - `check.py` validates the set and prints its counts.
+- `ml/eval/data/matching-set.yaml`:
+  - 102 drafted pairs (68 dev, 34 test), 12 distractors and 12 never-found reports;
+  - all marked synthetic;
+  - written in a student mix: short posts, typos, some Tanglish.
+- `ml/eval/data/places.yaml`: a draft list of 20 campus places.
+- PyYAML 6.0.4 pinned in `requirements-dev.txt`. The service image doesn't include `eval/`.
+
+**Decided (product, by me when asked):**
+- Claude drafts the pairs and I edit them and add real ones.
+- A realistic language mix.
+- A generic places list until the Phase 1 walk.
+
+**Decided (small):**
+- One YAML entry per physical object, so a match can't point at the wrong item by a typo.
+- Score by ranking the true match among every found item, the way the owner sees the feed.
+- The split is a fixed field; `--final` guards the test split.
+- Unmarked entries count as synthetic.
+
+**Broke / stuck:**
+- **Time leaked the answer.** With the drafts spread over 18 days, the rules alone (same category, closest in time) put the true match first 87% of the time; almost nothing else was posted near each item. I folded the dates into one week, keeping each pair's own gap, and the rules fell to R@1 0.50. The lesson: how busy the feed is changes every score, and the real number is a Phase 1 question.
+- **A Python script I used to edit the loader** wrote a real newline into a string. Caught on the first run.
+
+**Verified:**
+- `python -m eval.check` passes.
+- 14 ML tests pass (13 new): metrics; every validation rule; the real set's size and split; an always-right method scoring 1.0; reference methods repeatable; the `--final` guard.
+- Dev split, first scores:
+
+| Method | R@1 | R@5 | R@10 | MRR |
+| :--- | :--- | :--- | :--- | :--- |
+| random | 0.03 | 0.06 | 0.07 | 0.062 |
+| category_time | 0.50 | 0.93 | 0.93 | 0.690 |
+
+**Learned:**
+- A baseline that's too good usually means the test set leaks the answer, not that the baseline is clever.
+- A hard filter has a ceiling. In 9 pairs the owner and the finder picked different categories, so the category filter can never find them (R@10 stops at 0.93).
+
+**Next:**
+- Edit the drafts: fix anything unrealistic, and add real pairs (marked `synthetic: false`) when I have them.
+- Baseline: PostgreSQL full-text search with the category, place and time filters, scored with the same harness.
+
+---
+
+## 2026-12-05 · Phase 3 review
+
+**Did:**
+- Merged the moderation slice (`a940371`); CI was green on the PR page (GitHub's anonymous API limit blocked my own check). Every Phase 3 checklist item is now merged.
+- Wrote [the Phase 3 review](phase-reviews/phase-3.md) from this log and records 0018–0022.
+
+**Decided:**
+- Phase 3 counts as done. The phone tests for grouped alerts and moderation are follow-ups, not blockers.
+
+**Learned:**
+- In this phase, things went wrong in the test setup (one phone, a flaky cable), not in the code. The next phase should start with a second device or wireless debugging.
+
+**Next:**
+- Fill in "What I learned" in the review and in records 0018–0022.
+- Phone tests: a real claim push, grouped alerts, a post hidden at 3 reports, blocks.
+- Phase 4 preparation: start the labelled set of lost/found pairs.
+
+---
+
 ## 2026-12-05 · Phase 3: rate limits, abuse reports and the staff screen
 
 **Did:**

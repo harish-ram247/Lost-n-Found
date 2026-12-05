@@ -1,3 +1,5 @@
 -r requirements.txt
 pytest==9.2.0
 httpx2==2.17.0
+# Evaluation harness (ml/eval): reads the hand-edited test set
+PyYAML==6.0.4

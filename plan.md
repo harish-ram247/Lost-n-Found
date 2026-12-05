@@ -214,7 +214,7 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 
 In this order:
 
-1. Build a labelled test set of 100 or more lost/found pairs, including hard look-alikes. Mark which are synthetic. Hold some back for the final score.
+1. Build a labelled test set of 100 or more lost/found pairs, including hard look-alikes. Mark which are synthetic. Hold some back for the final score. *(First version done: 102 synthetic pairs, 34 held back; [0023](docs/decisions/0023-matching-test-set.md). Replace drafts with real pairs as Phase 1 provides them.)*
 2. Baseline: PostgreSQL full-text search with category, place and time filters.
 3. Embeddings stored in pgvector.
 4. Hybrid score combining text similarity, category, place distance and time gap.
