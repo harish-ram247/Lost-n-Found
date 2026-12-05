@@ -32,7 +32,8 @@ docker compose up --build
 | Service | Check |
 | :--- | :--- |
 | API | <http://localhost:8080/actuator/health> |
-| ML service | <http://localhost:8000/health> |
+| ML service | <http://localhost:8000/health>. `POST /embed` turns texts into vectors; try it at <http://localhost:8000/docs>. The model is downloaded when the image is built. |
+| Embeddings | A few seconds after an item is posted, the API stores its vector in `item_embeddings`. If the ML service is down, items are still posted and get their vectors when it's back. Settings under `app.embeddings` in `application.yml`. |
 | PostgreSQL | `localhost:5433`, database `lostnfound` (5433 avoids clashing with a locally installed PostgreSQL) |
 | Photos | Docker volume `photos`, mounted at `/data/photos` in the API container. Back it up with the database. |
 | API docs | <http://localhost:8080/swagger-ui.html> (local only). Get a sign-in token with `.\scripts\get-firebase-token.ps1`, then click **Authorize** and paste it. |

@@ -62,6 +62,17 @@ app:
     hide-after-reports: 3      # open reports from this many people hide an item until staff review it
     reports-per-user-per-day: 10
     flag-threshold: 2          # rejected claims or reports that put a user on the staff screen
+  embeddings:
+    # The ML service that turns item text into vectors for matching (decision 0026).
+    # Empty: embeddings are off, and items are still posted.
+    base-url: ${ML_BASE_URL:}
+    # The model chosen in decision 0025. The job refuses vectors from any other model.
+    model: sentence-transformers/all-MiniLM-L6-v2
+    dimensions: 384
+    batch-size: 32
+    # How often to look for items that still need a vector
+    poll-delay: PT5S
+    timeout: PT30S
   rate-limits:
     # Per-user token buckets (decision 0022): up to `capacity` at once, refilled over `period`.
     enabled: true

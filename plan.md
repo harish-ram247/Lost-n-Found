@@ -216,7 +216,7 @@ In this order:
 
 1. Build a labelled test set of 100 or more lost/found pairs, including hard look-alikes. Mark which are synthetic. Hold some back for the final score. *(First version done: 102 synthetic pairs, 34 held back; [0023](docs/decisions/0023-matching-test-set.md). Replace drafts with real pairs as Phase 1 provides them.)*
 2. Baseline: PostgreSQL full-text search with category, place and time filters. *(Done: `fts_english_time`, dev MRR 0.888 against 0.690 for the rules alone. The category filter was dropped because it can never find the 9 pairs where people disagree on the category; place only breaks ties. [0024](docs/decisions/0024-full-text-baseline.md).)*
-3. Embeddings stored in pgvector. *(Model chosen: `all-MiniLM-L6-v2` through fastembed, dev MRR 0.923 against 0.888 for full text, about 7 ms a query; [0025](docs/decisions/0025-embedding-model.md). Still to do: the service's embed endpoint, and the backend storing a vector for each item.)*
+3. Embeddings stored in pgvector. *(Model chosen: `all-MiniLM-L6-v2` through fastembed, dev MRR 0.923 against 0.888 for full text, about 7 ms a query; [0025](docs/decisions/0025-embedding-model.md). Done in the app too: the ML service's `/embed`, and a job that stores each item's vector a few seconds after posting; [0026](docs/decisions/0026-embedding-pipeline.md).)*
 4. Hybrid score combining text similarity, category, place distance and time gap.
 5. Show the top suggestions in the app.
 6. Choose the alert cut-off from precision and recall on the test set (aim for about 70% precision).
@@ -225,7 +225,7 @@ In this order:
 
 - [ ] Report recall@k, MRR and response time for each method.
 - [ ] Report how many alerts at the chosen threshold point to a true match.
-- [ ] If the embedding service is down, posting still works and search falls back to the baseline.
+- [ ] If the embedding service is down, posting still works and search falls back to the baseline. *(Posting half done and tested: [0026](docs/decisions/0026-embedding-pipeline.md). The search fallback comes with step 5.)*
 
 **Done when:** a results table compares the methods on the held-back pairs.
 **Learn:** information retrieval, vector search, evaluation.

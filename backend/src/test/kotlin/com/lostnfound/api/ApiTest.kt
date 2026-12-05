@@ -22,5 +22,5 @@ import org.springframework.context.annotation.Import
         "app.rate-limits.enabled=false",
     ],
 )
-@Import(TestcontainersConfiguration::class, TestPushConfiguration::class)
+@Import(TestcontainersConfiguration::class, TestPushConfiguration::class, TestEmbeddingConfiguration::class)
 annotation class ApiTest

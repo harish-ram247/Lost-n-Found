@@ -25,6 +25,63 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 4: storing embeddings in the app
+
+**Did:**
+- New branch `phase-4/embedding-pipeline` from `main` (`bb10760`). Recorded [0026](decisions/0026-embedding-pipeline.md).
+- **ML service:**
+  - `POST /embed` returns one vector per text, tagged with the model;
+  - the model loads at start-up;
+  - the Docker image downloads the model at build time;
+  - fastembed moved into `requirements.txt`;
+  - 8 new tests with the real model.
+- **Backend:**
+  - V11 adds `item_embeddings (item_id, model_name, embedding vector(384))`;
+  - `EmbeddingJob` runs every 5 seconds and embeds open items that have no vector yet, 32 at a time;
+  - `HttpEmbeddingClient` calls the service;
+  - settings under `app.embeddings`; an empty `ML_BASE_URL` turns embeddings off.
+- **Backend tests:** API tests use a fake ML service. 8 new tests cover:
+  - one vector per item, made from the right text;
+  - posting while the service is down, then catching up;
+  - refusing another model or vector size;
+  - batches of 32, and skipping closed and expired items;
+  - deleting an item deletes its vector;
+  - turned off means nothing is sent;
+  - the HTTP request and how the answer is read.
+- README: the `/embed` endpoint and how embeddings behave.
+
+**Decided (small):**
+- A job, not a call inside the post request, so a down service can never slow or fail a post.
+- No queue table: "open item without a vector" already is the queue, and embedding twice is harmless.
+- The model is baked into the image, so the service starts without the internet.
+
+**Broke / stuck:**
+- **Every request reached the ML service with an empty body,** but only when running the real stack; all unit tests passed. Java's HttpClient tries HTTP/2 first. Over plain `http` that sends an `Upgrade: h2c` request, and uvicorn drops the body of such a request. Pinning the client to HTTP/1.1 fixed it. The fake server in the unit test never made a real connection, so it couldn't catch this.
+- `./gradlew` from Git Bash fails on this laptop ("JAVA_HOME is set to an invalid directory"); run it from PowerShell.
+- **Two test mistakes:**
+  - a helper named `post` hid MockMvc's `post` request builder;
+  - setting only `expires_at` in the past broke the rule that an item must expire after it was created.
+
+**Verified:**
+- 138 backend tests and 31 ML tests pass.
+- **Running stack:**
+  - V11 applied;
+  - the 3 open items in the dev database got vectors right after start-up;
+  - with the ML service stopped, an item was saved with one warning in the log, then embedded 10 seconds after the service came back;
+  - the test item was deleted afterwards.
+- **ML container:** about 220 MiB of RAM, and about 96 ms for a batch of 32. The image has 92 MB of model and 276 MB of libraries.
+
+**Learned:**
+- **A fake server tests what you send, not whether two real programs agree on how to send it.** Run the real services together at least once.
+- **Make the outage path and the normal path the same code.** "No vector yet" covers both new items and items posted during an outage, so there's no retry logic to get wrong.
+- **Tag stored vectors with their model,** and refuse a mismatch: vectors from two models live in different spaces.
+
+**Next:**
+- Commit this slice when asked.
+- Step 4: the hybrid score, combining text similarity, category, place and time, and scored against `emb_minilm` with the same harness.
+
+---
+
 ## 2026-12-05 · Phase 4: choosing the embedding model
 
 **Did:**

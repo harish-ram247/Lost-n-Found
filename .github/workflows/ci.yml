@@ -53,7 +53,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ml/.cache/fastembed
-          key: fastembed-${{ hashFiles('ml/eval/embed.py') }}
+          key: fastembed-${{ hashFiles('ml/eval/embed.py', 'ml/app/main.py') }}
       - run: pytest
 
   android:
