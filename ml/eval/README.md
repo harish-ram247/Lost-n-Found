@@ -23,6 +23,16 @@ The embedding methods (`emb_*`, [decision 0025](../../docs/decisions/0025-embedd
 their model the first time, 65 to 240 MB each, into `ml/.cache/fastembed` (git-ignored;
 `EVAL_MODEL_CACHE` moves it). Scoring all four takes a few minutes; pick one with `-m emb_minilm`.
 
+The hybrid score (`hybrid`, [decision 0027](../../docs/decisions/0027-hybrid-score.md)) adds
+category, place and time bonuses to the text similarity. Its weights come from the tuner, which
+uses the dev split only:
+
+```powershell
+.venv\Scripts\python -m eval.tune   # grid of weights, a 2-fold overfitting check, and a worst case
+```
+
+If you change a weight, change `CHOSEN` in `hybrid.py` and say why in the dev log.
+
 Another database can be used with `EVAL_DATABASE_URL`. The full-text and embedding tests skip when the database
 isn't running, except in CI, where they fail.
 

@@ -25,6 +25,60 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 4: the hybrid score
+
+**Did:**
+- New branch `phase-4/hybrid-score` from `main` (`dcb1ab0`). Recorded [0027](decisions/0027-hybrid-score.md).
+- `ml/eval/hybrid.py`: MiniLM cosine similarity plus bonuses for the same category, the same place or building, and a short time gap.
+  - The same formula is written twice: in numpy for tuning, and as one pgvector SQL query for the harness and, later, the backend.
+  - Single-signal variants (`hybrid_category_only`, `_place_only`, `_time_only`) show what each signal adds.
+- `ml/eval/tune.py`:
+  - a grid of 192 weight combinations on dev;
+  - a 2-fold overfitting check;
+  - a worst case with every decoy moved next to its look-alike.
+- 5 new tests:
+  - the formula;
+  - the time filter;
+  - the tuner's tie-break;
+  - the worst case moving every decoy;
+  - SQL and numpy agreeing exactly on dev.
+
+**Decided (small):**
+- Category bonus 0: it added nothing on top of the text.
+- When combinations tie, keep the smallest weights.
+- Don't edit the labelled set to make it harder. Measure a worst case in code instead, so earlier scores stay comparable.
+
+**Broke / stuck:**
+- **The gain looked too good** (MRR 0.923 to 0.993). Printing the place and time of each miss showed why: I drafted the decoys a day or more away from their look-alikes, so time separates them almost perfectly. The worst case still gives 0.971 against 0.920 for text alone, so the gain is partly real. How much is a question for real data.
+- **The edit-script newline mistake happened a third time,** in `tune.py`. From now on, every string containing `\n` goes in with the Edit tool.
+- **One of my tests assumed the wrong tie-break order** (F1 sorts before F2).
+
+**Verified:**
+- 36 ML tests pass.
+- Dev split:
+
+| Method | R@1 | MRR |
+| :--- | :--- | :--- |
+| emb_minilm | 0.87 | 0.923 |
+| + category only | 0.87 | 0.923 |
+| + place only | 0.91 | 0.953 |
+| + time only | 0.93 | 0.961 |
+| **hybrid (place + time)** | **0.99** | **0.993** |
+
+- 2-fold held-out MRR: 0.985 and 0.971; text alone scored 0.931 and 0.914 on the same halves.
+- Worst case: 0.971 against 0.920.
+
+**Learned:**
+- **When a score jumps, look at what separates the hits from the misses before believing it.** Here it was how I drafted the decoys, not campus behaviour.
+- **An ablation (one signal at a time) shows what earns its place.** Category, which the plan assumed would help, added nothing.
+- **Tuning many weights on 68 queries is easy to overdo.** A 2-fold check costs one loop and shows whether the gain holds on unseen pairs.
+
+**Next:**
+- Commit this slice when asked.
+- Step 5: run this query in the backend, and show the top suggestions in the app.
+
+---
+
 ## 2026-12-05 · Phase 4: storing embeddings in the app
 
 **Did:**

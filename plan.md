@@ -217,7 +217,7 @@ In this order:
 1. Build a labelled test set of 100 or more lost/found pairs, including hard look-alikes. Mark which are synthetic. Hold some back for the final score. *(First version done: 102 synthetic pairs, 34 held back; [0023](docs/decisions/0023-matching-test-set.md). Replace drafts with real pairs as Phase 1 provides them.)*
 2. Baseline: PostgreSQL full-text search with category, place and time filters. *(Done: `fts_english_time`, dev MRR 0.888 against 0.690 for the rules alone. The category filter was dropped because it can never find the 9 pairs where people disagree on the category; place only breaks ties. [0024](docs/decisions/0024-full-text-baseline.md).)*
 3. Embeddings stored in pgvector. *(Model chosen: `all-MiniLM-L6-v2` through fastembed, dev MRR 0.923 against 0.888 for full text, about 7 ms a query; [0025](docs/decisions/0025-embedding-model.md). Done in the app too: the ML service's `/embed`, and a job that stores each item's vector a few seconds after posting; [0026](docs/decisions/0026-embedding-pipeline.md).)*
-4. Hybrid score combining text similarity, category, place distance and time gap.
+4. Hybrid score combining text similarity, category, place distance and time gap. *(Done in the harness: MiniLM similarity + place and time bonuses, dev MRR 0.993 against 0.923; category adds nothing and is left out. The set probably flatters time: a worst case gives 0.971. [0027](docs/decisions/0027-hybrid-score.md). Into the backend with step 5.)*
 5. Show the top suggestions in the app.
 6. Choose the alert cut-off from precision and recall on the test set (aim for about 70% precision).
 7. Two tiers: strong matches send a notification; possible matches appear only in the app. Cap alerts per lost report per day.
