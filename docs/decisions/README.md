@@ -30,6 +30,7 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0022](0022-abuse-controls.md) | Abuse controls: per-user rate limits, reports that hide after three, and staff blocks | Accepted | 2026-12-05 |
 | [0023](0023-matching-test-set.md) | Matching test set: one object per entry, a fixed held-back split, and recall@k and MRR over the whole pool | Accepted | 2026-12-05 |
 | [0024](0024-full-text-baseline.md) | Full-text baseline: OR-joined English lexemes, a time filter but no category filter, scored in a throwaway PostgreSQL | Accepted | 2026-12-05 |
+| [0025](0025-embedding-model.md) | Embeddings: all-MiniLM-L6-v2 run by fastembed, exact cosine search in pgvector | Accepted | 2026-12-05 |
 
 ## Rules
 

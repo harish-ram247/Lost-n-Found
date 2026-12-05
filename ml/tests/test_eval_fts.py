@@ -1,32 +1,13 @@
-"""The full-text methods against a real PostgreSQL (decision 0024).
+"""The full-text methods against a real PostgreSQL (decision 0024)."""
 
-Locally these skip when the eval database isn't running
-(`docker compose --profile eval up -d eval-db`). In CI they must run: a skipped test there would
-hide a broken baseline, so a missing database fails instead.
-"""
-
-import os
 from datetime import datetime, timedelta, timezone
-
-import psycopg
-import pytest
 
 from eval import dataset, fts, run
 from eval.dataset import LostReport, MatchingSet, Place, Report
 from eval.methods import category_time
+from tests.eval_db import requires_eval_db
 
-
-def _database_up() -> bool:
-    try:
-        psycopg.connect(fts.database_url(), connect_timeout=2).close()
-        return True
-    except psycopg.OperationalError:
-        if os.environ.get("CI"):
-            raise
-        return False
-
-
-pytestmark = pytest.mark.skipif(not _database_up(), reason="eval database not running")
+pytestmark = requires_eval_db
 
 T0 = datetime(2026, 11, 3, 10, 0, tzinfo=timezone.utc)
 

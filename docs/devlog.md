@@ -25,6 +25,56 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 4: choosing the embedding model
+
+**Did:**
+- New branch `phase-4/embeddings` from `main` (`a81158a`). Recorded [0025](decisions/0025-embedding-model.md).
+- `ml/eval/embed.py`: embedding methods for the harness.
+  - Found items are embedded in set-up and stored in a pgvector temp table.
+  - Each lost report is embedded, then found items are ranked by cosine distance, with the same 3-hour time filter as the full-text baseline.
+- Four small models scored through fastembed: all-MiniLM-L6-v2, bge-small-en-v1.5, paraphrase-multilingual-MiniLM-L12-v2 and jina-embeddings-v2-small-en.
+- 2 new tests:
+  - pgvector ranking with hand-made vectors;
+  - a real model ranking "Phone" first for "Lost my iPhone".
+- The eval-database check moved into a shared test helper, `tests/eval_db.py`.
+- CI caches the downloaded model. `ml/.cache/` is git-ignored.
+- fastembed 0.9.1 and pgvector 0.5.1 pinned in `requirements-dev.txt`.
+
+**Decided (product, by me when asked):**
+- fastembed (ONNX Runtime) instead of sentence-transformers (PyTorch), for a smaller image, less RAM and faster CI. plan.md's stack table now says so.
+
+**Decided (small):**
+- Embed `"{title}. {description}"`.
+- Time the query's embedding along with the search, because the owner waits for both.
+- Exact search with no vector index: hundreds of items don't need one, and an approximate index can miss.
+
+**Broke / stuck:**
+- Nothing broke. The Hugging Face download warns that Windows can't make symlinks without Developer Mode; it copies the files instead, which is harmless.
+
+**Verified:**
+- 23 ML tests pass with the eval database running.
+- Dev split:
+
+| Method | R@1 | R@5 | R@10 | MRR | ms/query |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| fts_english_time | 0.82 | 0.97 | 1.00 | 0.888 | 1.5 |
+| emb_minilm (chosen) | 0.87 | 1.00 | 1.00 | 0.923 | 7 |
+| emb_bge_small | 0.88 | 1.00 | 1.00 | 0.936 | 70 |
+| emb_multilingual_minilm | 0.87 | 1.00 | 1.00 | 0.925 | 72 |
+| emb_jina_small | 0.91 | 0.99 | 1.00 | 0.949 | 40 |
+
+**Learned:**
+- **Embeddings fixed what full text couldn't.** "iPhone" against "Phone" went from rank 9 to rank 1.
+- **The four models are tied within noise.** When quality ties, choose on speed and size: MiniLM is 5 to 10 times faster here.
+- **The quantized models were slower, not faster,** on this CPU. Quantized means smaller, not necessarily quicker.
+- **What's left is look-alikes.** 7 of MiniLM's 9 misses lost to a designed distractor ("Black wallet" against another black wallet). Text can't separate them; time, place and category can. That's step 4.
+
+**Next:**
+- Commit this slice when asked.
+- Finish step 3 in the app: a `/embed` endpoint in the ML service, a V11 migration for `item_embeddings`, and the backend storing a vector when an item is posted (and still working when the service is down).
+
+---
+
 ## 2026-12-05 · Phase 4: full-text baseline
 
 **Did:**

@@ -49,6 +49,11 @@ jobs:
           cache: pip
           cache-dependency-path: ml/requirements*.txt
       - run: pip install -r requirements-dev.txt
+      # The embedding test downloads a model (about 90 MB) once; keep it between runs.
+      - uses: actions/cache@v6
+        with:
+          path: ml/.cache/fastembed
+          key: fastembed-${{ hashFiles('ml/eval/embed.py') }}
       - run: pytest
 
   android:

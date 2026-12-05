@@ -16,13 +16,14 @@ import sys
 import time
 from dataclasses import dataclass
 
-from eval import dataset, fts
+from eval import dataset, embed, fts
 from eval.methods import Method, category_time, random_order
 from eval.metrics import mrr, rank_of, recall_at_k
 
 KS = (1, 3, 5, 10)
 
-METHODS: dict[str, Method] = {"random": random_order, "category_time": category_time, **fts.METHODS}
+METHODS: dict[str, Method] = {"random": random_order, "category_time": category_time, **fts.METHODS,
+                               **embed.METHODS}
 
 
 @dataclass(frozen=True)

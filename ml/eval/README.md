@@ -3,7 +3,7 @@
 Scores matching methods on a labelled set of lost and found reports (plan.md Phase 4,
 [decision 0023](../../docs/decisions/0023-matching-test-set.md)).
 
-The full-text methods run their SQL in a throwaway PostgreSQL ([decision 0024](../../docs/decisions/0024-full-text-baseline.md)).
+The full-text and embedding methods run their SQL in a throwaway PostgreSQL ([decision 0024](../../docs/decisions/0024-full-text-baseline.md)).
 Start it once from the repository root; it keeps nothing on disk:
 
 ```powershell
@@ -19,7 +19,11 @@ Then run from `ml/`:
 .venv\Scripts\python -m eval.run -m fts_english_time --misses   # which lost reports it gets wrong, and what came first
 ```
 
-Another database can be used with `EVAL_DATABASE_URL`. The full-text tests skip when the database
+The embedding methods (`emb_*`, [decision 0025](../../docs/decisions/0025-embedding-model.md)) download
+their model the first time, 65 to 240 MB each, into `ml/.cache/fastembed` (git-ignored;
+`EVAL_MODEL_CACHE` moves it). Scoring all four takes a few minutes; pick one with `-m emb_minilm`.
+
+Another database can be used with `EVAL_DATABASE_URL`. The full-text and embedding tests skip when the database
 isn't running, except in CI, where they fail.
 
 The **test split is held back**. Score it once, after choosing and tuning a method:

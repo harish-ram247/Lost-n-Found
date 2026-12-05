@@ -39,3 +39,6 @@ google-services.json
 # Local secrets (service-account keys); only the README is committed
 secrets/*
 !secrets/README.md
+
+# Embedding models downloaded by the evaluation (ml/eval/embed.py)
+.cache/

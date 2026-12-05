@@ -71,8 +71,8 @@ Decision records for the main choices are in [docs/decisions/](docs/decisions/RE
 | Migrations | Flyway | Schema changes are versioned and repeatable | Applied migrations can't be edited; fixes need new ones |
 | Push notifications | Firebase Cloud Messaging (FCM) | Owners hear about matches without checking the app; same Firebase project as sign-in | Delivery isn't guaranteed or instant; on web, iPhone needs the app installed to the home screen |
 | Sign-in | Firebase Auth | Email verification and password reset done properly; we don't write password security ourselves | Google dependency; the backend must verify tokens correctly |
-| Embedding service | Python, FastAPI, sentence-transformers | ML tooling lives in Python; no per-call API fee | A second language and service; uses significant memory; slower on CPU |
-| Starting model | `all-MiniLM-L6-v2` | Small and fast enough for CPU | Mainly English; may be weak on very short text. Compare before settling. |
+| Embedding service | Python, FastAPI, fastembed (ONNX Runtime; was sentence-transformers, changed in [0025](docs/decisions/0025-embedding-model.md)) | ML tooling lives in Python; no per-call API fee; no PyTorch, so a small image and little RAM | A second language and service; slower on CPU; only the models fastembed packages |
+| Starting model | `all-MiniLM-L6-v2` | Small and fast enough for CPU; compared against three others and kept ([0025](docs/decisions/0025-embedding-model.md)) | Mainly English; may be weak on very short text |
 | Photos | Local disk behind a storage interface | Simple to start; swappable later | Lost if the server disk is lost; one server only |
 | Location | List of named campus places, plus optional GPS point | "Library 2nd floor" is how students describe places; easy to match | No map view at first |
 | Local environment | Docker Compose | Same setup on every machine | Not a production orchestrator |
@@ -216,7 +216,7 @@ In this order:
 
 1. Build a labelled test set of 100 or more lost/found pairs, including hard look-alikes. Mark which are synthetic. Hold some back for the final score. *(First version done: 102 synthetic pairs, 34 held back; [0023](docs/decisions/0023-matching-test-set.md). Replace drafts with real pairs as Phase 1 provides them.)*
 2. Baseline: PostgreSQL full-text search with category, place and time filters. *(Done: `fts_english_time`, dev MRR 0.888 against 0.690 for the rules alone. The category filter was dropped because it can never find the 9 pairs where people disagree on the category; place only breaks ties. [0024](docs/decisions/0024-full-text-baseline.md).)*
-3. Embeddings stored in pgvector.
+3. Embeddings stored in pgvector. *(Model chosen: `all-MiniLM-L6-v2` through fastembed, dev MRR 0.923 against 0.888 for full text, about 7 ms a query; [0025](docs/decisions/0025-embedding-model.md). Still to do: the service's embed endpoint, and the backend storing a vector for each item.)*
 4. Hybrid score combining text similarity, category, place distance and time gap.
 5. Show the top suggestions in the app.
 6. Choose the alert cut-off from precision and recall on the test set (aim for about 70% precision).
