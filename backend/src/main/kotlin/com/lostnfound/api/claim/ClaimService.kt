@@ -83,13 +83,17 @@ class ClaimService(
 
         val id = claims.insert(item.id, user.id, item.claimQuestion ?: DEFAULT_CLAIM_QUESTION, answer.trim(), now)
         // Same transaction as the claim: both are saved, or neither (decision 0019).
+        // Grouped per item (decision 0021): the first claim pushes; more claims before the decider
+        // has looked only update the count, so a popular item doesn't flood their phone.
         ClaimRules.decidersOf(item, users::staffIds).forEach { decider ->
-            outbox.enqueue(
+            outbox.enqueueGrouped(
                 decider, NotificationType.CLAIM_RECEIVED,
-                title = "New claim",
-                body = "Someone says \"${short(item.title)}\" is theirs. Check their answer.",
+                groupKey = "claims:${item.id}",
                 data = mapOf("itemId" to item.id.toString(), "claimId" to id.toString()),
-            )
+            ) { count ->
+                if (count == 1) "New claim" to "Someone says \"${short(item.title)}\" is theirs. Check their answer."
+                else "New claims" to "$count people say \"${short(item.title)}\" is theirs. Check their answers."
+            }
         }
         return claims.findById(id) ?: error("Claim $id missing right after insert")
     }

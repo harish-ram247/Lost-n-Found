@@ -26,6 +26,7 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0018](0018-claim-state-machine.md) | Claims: a four-state machine, a finder's question, and desk staff decide items at the desk | Accepted | 2026-12-05 |
 | [0019](0019-notification-outbox.md) | Notification outbox: saved with the event, sent by a polling job with leases and backoff | Accepted | 2026-12-05 |
 | [0020](0020-notification-list-and-dedup.md) | Notification list: the outbox rows are the inbox, duplicates replaced by tag, kept 30 days | Accepted | 2026-12-05 |
+| [0021](0021-grouped-claim-alerts.md) | Grouped claim alerts: one push per item until the decider has looked | Accepted | 2026-12-05 |
 
 ## Rules
 

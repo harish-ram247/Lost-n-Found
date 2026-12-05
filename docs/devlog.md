@@ -25,6 +25,46 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 3: grouped claim alerts
+
+**Did:**
+- Merged the notification list (`dc8b143`) after all three CI jobs passed. New branch `phase-3/grouped-alerts`. Recorded [0021](decisions/0021-grouped-claim-alerts.md).
+- `V9__notification_groups.sql`: `group_key` and `group_count` on `notifications`, and a partial unique index allowing one unread notification per user per group.
+- `NotificationOutbox.enqueueGrouped`:
+  - with no unread notification for the item, it inserts one, which is pushed;
+  - with one, it adds to the count and rewrites the text ("3 people say … is theirs"), without a new push;
+  - once it's read, the next claim starts a new one.
+- New claims use it, grouped by item and per decider. The app needed no change.
+
+**Decided:**
+- Group by "unread", not by a time window: a push means "come and look", and another one before you've looked adds nothing.
+- Each staff member has their own group.
+- Decisions to the claimant stay ungrouped.
+
+**Broke / stuck:**
+- My test helper read the notification IDs from the API's JSON and got nulls (how Jackson 3's `JsonNode` iterates with Kotlin's `map`). It now reads them from the database and marks them read through the API. Worth checking properly before using `JsonNode` lists elsewhere.
+
+**Verified:**
+- 111 backend tests pass (6 new in `GroupedAlertTests`):
+  - three claims before the push goes out: one push saying "3 people";
+  - a claim after the first push: no second push, and the text updates;
+  - after reading, the next claim pushes again;
+  - separate items get separate pushes;
+  - each staff member is grouped on their own;
+  - four claims at the same moment make one notification with a count of 4.
+- No Android change: the list shows the server's text.
+- V9 applied to the dev database; the API restarted with push on.
+- Phone test skipped. Seeing grouping needs the finder signed in on the phone while two other accounts claim through Swagger UI, and the phone kept dropping off USB. The tests above cover the behaviour.
+
+**Learned:**
+- `INSERT … ON CONFLICT` can target a partial unique index by repeating its `WHERE`. Under READ COMMITTED, "update, else insert" needs the conflict clause plus one retry, or two transactions can both decide to insert.
+
+**Next:**
+- Rate limits, abuse reporting and a minimal admin screen.
+- Fix the flaky USB connection (cable or port) or switch to wireless debugging.
+
+---
+
 ## 2026-12-05 · Phase 3: notification list
 
 **Did:**

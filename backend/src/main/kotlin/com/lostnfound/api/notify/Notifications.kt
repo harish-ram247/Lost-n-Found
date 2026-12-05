@@ -74,6 +74,50 @@ class NotificationRepository(private val jdbc: JdbcClient, private val json: Jso
             .single()
 
     /**
+     * Starts a group: inserts unless this user already has an unread notification in [groupKey].
+     * Returns null in that case (including when another transaction got there first: the INSERT
+     * waits for it, then finds the conflict).
+     */
+    fun insertGroupStart(
+        userId: UUID, type: NotificationType, groupKey: String, title: String, body: String,
+        data: Map<String, String>, now: Instant,
+    ): UUID? =
+        jdbc.sql(
+            """
+            INSERT INTO notifications (user_id, type, title, body, data, created_at, next_try_at, group_key)
+            VALUES (:userId, :type, :title, :body, CAST(:data AS jsonb), :now, :now, :groupKey)
+            ON CONFLICT (user_id, group_key) WHERE read_at IS NULL AND group_key IS NOT NULL DO NOTHING
+            RETURNING id
+            """,
+        )
+            .param("userId", userId).param("type", type.name).param("title", title).param("body", body)
+            .param("data", json.writeValueAsString(data)).param("now", now.toUtc()).param("groupKey", groupKey)
+            .query(UUID::class.java)
+            .optional().orElse(null)
+
+    /**
+     * Adds one event to the user's unread notification in [groupKey], if there is one, and returns
+     * its ID and new count. The row stays locked until the transaction ends, so two claims can't
+     * both read count 2 and both write 3. push_status is untouched: a sent group isn't sent again.
+     */
+    fun bumpGroup(userId: UUID, groupKey: String, data: Map<String, String>): Pair<UUID, Int>? =
+        jdbc.sql(
+            """
+            UPDATE notifications SET group_count = group_count + 1, data = data || CAST(:data AS jsonb)
+            WHERE user_id = :userId AND group_key = :groupKey AND read_at IS NULL
+            RETURNING id, group_count
+            """,
+        )
+            .param("userId", userId).param("groupKey", groupKey).param("data", json.writeValueAsString(data))
+            .query { rs, _ -> rs.getObject("id", UUID::class.java) to rs.getInt("group_count") }
+            .optional().orElse(null)
+
+    fun setText(id: UUID, title: String, body: String) {
+        jdbc.sql("UPDATE notifications SET title = :title, body = :body WHERE id = :id")
+            .param("title", title).param("body", body).param("id", id).update()
+    }
+
+    /**
      * Takes up to [limit] due rows and reserves them until [leaseUntil], in one statement (so one
      * short transaction). SKIP LOCKED: a second server running the job takes other rows instead of
      * waiting. The lease means no lock is held while we talk to FCM over the network.
@@ -141,6 +185,36 @@ class NotificationOutbox(private val repo: NotificationRepository, private val c
     @Transactional(propagation = Propagation.MANDATORY)
     fun enqueue(userId: UUID, type: NotificationType, title: String, body: String, data: Map<String, String>): UUID =
         repo.insert(userId, type, title, body, data, clock.instant())
+
+    /**
+     * Grouped notifications (decision 0021). The first event in [groupKey] makes a notification,
+     * which is pushed. Later events, while the user hasn't read it yet, only update its count and
+     * text: no new push. Once read, the next event starts a new notification, and a new push.
+     *
+     * [text] gives the title and body for a count. If the first push hasn't gone out yet, it goes
+     * out with the latest text.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun enqueueGrouped(
+        userId: UUID,
+        type: NotificationType,
+        groupKey: String,
+        data: Map<String, String>,
+        text: (count: Int) -> Pair<String, String>,
+    ): UUID {
+        // Two passes at most: if another transaction starts the group between our UPDATE and our
+        // INSERT, the INSERT does nothing and the second UPDATE finds that row.
+        repeat(2) {
+            repo.bumpGroup(userId, groupKey, data)?.let { (id, count) ->
+                val (title, body) = text(count)
+                repo.setText(id, title, body)
+                return id
+            }
+            val (title, body) = text(1)
+            repo.insertGroupStart(userId, type, groupKey, title, body, data, clock.instant())?.let { return it }
+        }
+        error("Couldn't add to notification group $groupKey")
+    }
 }
 
 /**
