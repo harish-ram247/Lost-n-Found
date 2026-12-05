@@ -26,6 +26,21 @@ jobs:
     defaults:
       run:
         working-directory: ml
+    # The full-text baseline is scored in a real PostgreSQL (decision 0024); its tests fail, not skip, when CI is set.
+    services:
+      eval-db:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: eval
+          POSTGRES_PASSWORD: eval
+          POSTGRES_DB: eval
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U eval"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

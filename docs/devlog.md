@@ -25,6 +25,58 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 4: full-text baseline
+
+**Did:**
+- New branch `phase-4/fts-baseline` from `main` (`e77d4e8`). Recorded [0024](decisions/0024-full-text-baseline.md).
+- `ml/eval/fts.py`: four full-text methods that run real SQL in PostgreSQL 18.
+  - The found items go into a temp table with a weighted `tsvector` (title A, description B) and a GIN index.
+  - Each lost report becomes an OR query ranked by `ts_rank_cd`.
+- `docker-compose.yml`: an `eval-db` service (profile `eval`, port 5435, data in tmpfs).
+- CI: the ml job now has the same database as a service container.
+- `psycopg[binary]` 3.3.9 pinned in `requirements-dev.txt`.
+- The harness:
+  - methods are now context managers, set up once (not timed) and then asked one lost report at a time (timed);
+  - `--misses` lists each lost report whose match wasn't first, and what came first instead;
+  - the list of methods moved to `run.py`.
+- 7 new tests:
+  - 6 for full-text search: stemming, OR, title weight, filters, place tie-break, and beating the rules on dev. They skip locally without the database and fail in CI.
+  - 1 for the misses report.
+
+**Decided (small):**
+- Port 5435, because 5434 is taken by another project on this laptop.
+- The eval password is `eval`, kept in the compose file, because the database holds only the synthetic set.
+
+**Broke / stuck:**
+- **psycopg refused two statements in one `execute`** ("cannot insert multiple commands into a prepared statement"). I split building the vectors and creating the index into separate calls.
+- **A circular import.** `methods.py` built the method list by importing `fts.py`, which imports `methods.py`. The list moved to `run.py`.
+- **A Python edit script turned `"\n"` into a real newline again**, the same mistake as last session. Strings with escapes now get the Edit tool.
+
+**Verified:**
+- 21 ML tests pass with the eval database running.
+- Dev split:
+
+| Method | R@1 | R@3 | R@5 | R@10 | MRR | ms/query |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| random | 0.03 | 0.04 | 0.06 | 0.07 | 0.062 | 0.03 |
+| category_time | 0.50 | 0.88 | 0.93 | 0.93 | 0.690 | 0.01 |
+| fts_simple | 0.63 | 0.87 | 0.90 | 0.99 | 0.757 | 3.29 |
+| fts_english | 0.76 | 0.93 | 0.96 | 1.00 | 0.849 | 1.54 |
+| fts_english_filtered (plan) | 0.81 | 0.90 | 0.93 | 0.93 | 0.855 | 1.05 |
+| fts_english_time (chosen) | 0.82 | 0.94 | 0.97 | 1.00 | 0.888 | 1.27 |
+
+**Learned:**
+- **AND is the wrong default for matching two people's descriptions.** They share some words, never all of them.
+- **Stemming was worth 9 points of MRR** on this set.
+- **A hard filter costs exactly the pairs it excludes.** Reading the misses showed the category filter throwing away 5 dev pairs that text search alone had found. A rule I wrote into the plan turned out worse than leaving it out, and only the numbers showed it.
+- **What text search can't do** is clear from the misses: "iPhone" against "Phone", and the look-alike distractors. That's the case for embeddings.
+
+**Next:**
+- Commit this slice when asked.
+- Step 3: embeddings in pgvector, scored with the same harness against `fts_english_time`.
+
+---
+
 ## 2026-12-05 · Phase 4: matching test set
 
 **Did:**

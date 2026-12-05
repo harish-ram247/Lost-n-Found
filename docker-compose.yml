@@ -19,6 +19,21 @@ services:
       timeout: 3s
       retries: 10
 
+  # Throwaway database for scoring matching methods (ml/eval, decision 0024). Not started by
+  # default:  docker compose --profile eval up -d eval-db
+  # It holds only the synthetic test set, so its password is not a secret.
+  eval-db:
+    image: pgvector/pgvector:pg18
+    profiles: [eval]
+    environment:
+      POSTGRES_DB: eval
+      POSTGRES_USER: eval
+      POSTGRES_PASSWORD: eval
+    ports:
+      - "127.0.0.1:5435:5432"
+    tmpfs:
+      - /var/lib/postgresql
+
   ml:
     build: ./ml
     ports:

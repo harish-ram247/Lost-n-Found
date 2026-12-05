@@ -215,7 +215,7 @@ Claim limits, the notification outbox and the alert threshold are in [0006](docs
 In this order:
 
 1. Build a labelled test set of 100 or more lost/found pairs, including hard look-alikes. Mark which are synthetic. Hold some back for the final score. *(First version done: 102 synthetic pairs, 34 held back; [0023](docs/decisions/0023-matching-test-set.md). Replace drafts with real pairs as Phase 1 provides them.)*
-2. Baseline: PostgreSQL full-text search with category, place and time filters.
+2. Baseline: PostgreSQL full-text search with category, place and time filters. *(Done: `fts_english_time`, dev MRR 0.888 against 0.690 for the rules alone. The category filter was dropped because it can never find the 9 pairs where people disagree on the category; place only breaks ties. [0024](docs/decisions/0024-full-text-baseline.md).)*
 3. Embeddings stored in pgvector.
 4. Hybrid score combining text similarity, category, place distance and time gap.
 5. Show the top suggestions in the app.
