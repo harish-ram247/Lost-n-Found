@@ -35,6 +35,11 @@ data class MatchingProperties(
     val timeScale: Duration = Duration.ofHours(24),
     /** People guess when they lost something: an item found up to this long before still counts. */
     val timeSlack: Duration = Duration.ofHours(3),
+    /**
+     * A HYBRID score at or above this is a strong match: worth a push alert (decision 0029).
+     * Below it, a match only appears in the app. Must equal ALERT_THRESHOLD in ml/eval/threshold.py.
+     */
+    val alertThreshold: Double = 0.85,
     val defaultLimit: Int = 5,
     val maxLimit: Int = 20,
 )

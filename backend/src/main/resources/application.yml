@@ -80,6 +80,9 @@ app:
     time-weight: 0.2        # found soon after the loss
     time-scale: PT24H       # after this long the time bonus is 37% of its full value
     time-slack: PT3H        # an item found up to this long before the loss still counts
+    # A hybrid score at or above this is a strong match, worth a push alert (decision 0029).
+    # Chosen with python -m eval.threshold; equal to ALERT_THRESHOLD in ml/eval/threshold.py.
+    alert-threshold: 0.85
     default-limit: 5
     max-limit: 20
   rate-limits:

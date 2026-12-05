@@ -33,6 +33,13 @@ uses the dev split only:
 
 If you change a weight, change `CHOSEN` in `hybrid.py` and say why in the dev log.
 
+The alert cut-off ([decision 0029](../../docs/decisions/0029-alert-threshold.md)) comes from
+`.venv\Scripts\python -m eval.threshold`: precision and recall of push alerts at each cut-off,
+on the dev split, including owners whose item was never found.
+
+The backend runs the same numbers from `app.matching` in `backend/src/main/resources/application.yml`.
+`tests/test_eval_threshold.py` fails if the two disagree, so change both in one commit.
+
 Another database can be used with `EVAL_DATABASE_URL`. The full-text and embedding tests skip when the database
 isn't running, except in CI, where they fail.
 

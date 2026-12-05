@@ -25,6 +25,41 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 4: the alert cut-off
+
+**Did:**
+- New branch `phase-4/alert-threshold` from `main` (`d780a0e`). Recorded [0029](decisions/0029-alert-threshold.md).
+- `ml/eval/threshold.py`: precision and recall of push alerts at each cut-off on the dev split, counting every pair above it, plus the worst case.
+- The cut-off is 0.85, in `ALERT_THRESHOLD` and in `app.matching.alert-threshold`.
+- 3 new tests:
+  - the counting;
+  - the choosing rule;
+  - one that reads `application.yml` and fails if the backend's weights, time slack or cut-off differ from the tuned ones.
+
+**Decided (product, by me when asked):**
+- **0.85, not 0.80.** 0.80 just reaches the plan's 70% precision (0.74). 0.85 gives 0.87 precision and 0.88 recall, halves the owners who get a wrong alert (15 to 8), and holds 0.82 in the worst case.
+
+**Decided (small):**
+- **Count every pair above the cut-off as an alert,** not only each owner's top suggestion: the server alerts as found items arrive.
+- **Choose on dev, not test** as the plan said: the test split stays untouched for the final table.
+
+**Broke / stuck:**
+- **My first range of cut-offs started at 0.80,** which already passed 70%, so the "lowest that passes" was the edge of the range. I widened it down to 0.70 to see where it really crosses (between 0.75 and 0.80).
+
+**Verified:**
+- 39 ML tests pass.
+- 145 backend tests pass.
+
+**Learned:**
+- **Precision and recall trade off smoothly here;** the target picks a point on the curve, and judgement picks the margin. A number that just clears a target on a small synthetic set has no margin for real data.
+- **A cross-language test** (Python reading the Kotlin app's YAML) is cheap, and stops two copies of tuned numbers drifting apart.
+
+**Next:**
+- Commit this slice when asked.
+- Step 7: two tiers. Strong matches (≥ 0.85) send a push alert through the outbox, with a cap per lost report per day; possible matches stay in the app.
+
+---
+
 ## 2026-12-05 · Phase 4: match suggestions in the app
 
 **Did:**
