@@ -22,6 +22,9 @@ import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemPage
 import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.data.Match
+import com.lostnfound.app.data.MatchList
+import com.lostnfound.app.data.MatchMethod
 import com.lostnfound.app.data.Me
 import com.lostnfound.app.data.PhotoCompressor
 import com.lostnfound.app.data.PhotoRef
@@ -108,6 +111,17 @@ class FakeItemRepository(var all: List<Item> = emptyList(), private val pageSize
     override suspend fun item(id: String): Item {
         maybeFail()
         return all.firstOrNull { it.id == id } ?: throw IOException("not found")
+    }
+
+    /** itemId to the suggestions the server would send; anything else gets none. */
+    var matches: Map<String, MatchList> = emptyMap()
+    var failMatches: Exception? = null
+    val matchCalls = mutableListOf<String>()
+
+    override suspend fun matches(id: String): MatchList {
+        matchCalls += id
+        failMatches?.let { failMatches = null; throw it }
+        return matches[id] ?: MatchList(MatchMethod.HYBRID, emptyList())
     }
 
     override suspend fun create(request: CreateItemRequest): Item {

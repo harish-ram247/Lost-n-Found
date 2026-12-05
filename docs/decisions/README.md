@@ -33,6 +33,7 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0025](0025-embedding-model.md) | Embeddings: all-MiniLM-L6-v2 run by fastembed, exact cosine search in pgvector | Accepted | 2026-12-05 |
 | [0026](0026-embedding-pipeline.md) | Embedding pipeline: a background job fills in vectors after posting, from a model baked into the ML service image | Accepted | 2026-12-05 |
 | [0027](0027-hybrid-score.md) | Hybrid score: embedding similarity plus place and time bonuses, weights tuned on dev, no category bonus | Accepted | 2026-12-05 |
+| [0028](0028-match-suggestions.md) | Match suggestions: the poster sees the top 5 on their own item, hybrid when it has a vector, words otherwise | Accepted | 2026-12-05 |
 
 ## Rules
 

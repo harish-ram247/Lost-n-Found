@@ -46,7 +46,7 @@ import com.lostnfound.app.ui.formatDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
+fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit, onOpenItem: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     var confirming by rememberSaveable { mutableStateOf(false) }
     val pickPhotos = rememberPhotoPicker(vm::addPhotos)
@@ -69,6 +69,7 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
         when {
             item != null -> ItemDetails(
                 item = item,
+                matches = { MatchSection(state, onRetry = vm::loadMatches, onOpenItem = onOpenItem) },
                 claims = { ClaimSection(state, vm) },
                 report = { ReportSection(state, vm) },
                 error = state.error,
@@ -114,6 +115,7 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit) {
 @Composable
 private fun ItemDetails(
     item: Item,
+    matches: @Composable () -> Unit,
     claims: @Composable () -> Unit,
     report: @Composable () -> Unit,
     error: String?,
@@ -171,6 +173,7 @@ private fun ItemDetails(
             }
         }
 
+        matches()
         claims()
         report()
 

@@ -10,6 +10,7 @@ import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.data.MAX_PHOTOS
+import com.lostnfound.app.data.MatchMethod
 import com.lostnfound.app.data.ModerationRepository
 import com.lostnfound.app.data.ReportReason
 import com.lostnfound.app.data.PhotoUploader
@@ -51,6 +52,11 @@ data class DetailUiState(
     val moderationBusy: Boolean = false,
     /** A confirmation to show, e.g. "Thanks, staff will look at it." */
     val notice: String? = null,
+    /** Possible matches for the user's own open item, best first (decision 0028). Null: not loaded. */
+    val matches: List<Item>? = null,
+    /** The server matched by words only, because the item has no embedding yet. */
+    val matchesByWordsOnly: Boolean = false,
+    val matchesError: String? = null,
 ) {
     /** The user's latest claim on this item, if any. */
     val myClaim: Claim? get() = claims.firstOrNull { it.mine }
@@ -77,6 +83,9 @@ data class DetailUiState(
 
     /** Staff can show a hidden item again once they've looked at it. */
     val canRestore: Boolean get() = staff && item?.hidden == true
+
+    /** Suggestions are for the poster's own open item. */
+    val showMatches: Boolean get() = item != null && item.mine && item.status == "OPEN"
 
     /** Staff can record where an open found item is held. */
     val canSetCustody: Boolean get() = staff && item?.type == ItemType.FOUND && item.status == "OPEN"
@@ -118,6 +127,7 @@ class DetailViewModel @AssistedInject constructor(
             try {
                 val item = repo.item(itemId)
                 _state.update { it.copy(loading = false, item = item) }
+                if (_state.value.showMatches) loadMatches()
                 if (item.type == ItemType.FOUND) loadClaims()
             } catch (e: CancellationException) {
                 throw e
@@ -189,6 +199,28 @@ class DetailViewModel @AssistedInject constructor(
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(custodyBusy = false, error = e.userMessage()) }
+            }
+        }
+    }
+
+    // --- Possible matches (decision 0028) ----------------------------------------------------
+
+    /** A failure here is shown in the matches section only; the item itself still shows. */
+    fun loadMatches() {
+        viewModelScope.launch {
+            try {
+                val result = repo.matches(itemId)
+                _state.update {
+                    it.copy(
+                        matches = result.matches.map { m -> m.item },
+                        matchesByWordsOnly = result.method == MatchMethod.TEXT,
+                        matchesError = null,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(matchesError = e.userMessage()) }
             }
         }
     }

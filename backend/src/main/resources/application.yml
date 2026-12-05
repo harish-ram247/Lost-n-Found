@@ -73,6 +73,15 @@ app:
     # How often to look for items that still need a vector
     poll-delay: PT5S
     timeout: PT30S
+  matching:
+    # The hybrid score (decision 0027). Tuned in ml/eval (python -m eval.tune): keep these equal
+    # to CHOSEN in ml/eval/hybrid.py, and change both together.
+    place-weight: 0.1       # same place; half for the same building
+    time-weight: 0.2        # found soon after the loss
+    time-scale: PT24H       # after this long the time bonus is 37% of its full value
+    time-slack: PT3H        # an item found up to this long before the loss still counts
+    default-limit: 5
+    max-limit: 20
   rate-limits:
     # Per-user token buckets (decision 0022): up to `capacity` at once, refilled over `period`.
     enabled: true

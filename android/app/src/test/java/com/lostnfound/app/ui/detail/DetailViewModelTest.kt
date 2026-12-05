@@ -3,6 +3,9 @@ package com.lostnfound.app.ui.detail
 import com.lostnfound.app.data.ClaimStatus
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.data.Match
+import com.lostnfound.app.data.MatchList
+import com.lostnfound.app.data.MatchMethod
 import com.lostnfound.app.data.ReportReason
 import com.lostnfound.app.testing.FakeClaimRepository
 import com.lostnfound.app.testing.FakeItemRepository
@@ -43,6 +46,47 @@ class DetailViewModelTest {
 
     private fun TestScope.open(id: String, as_: FakeProfileRepository = profile) =
         DetailViewModel(id, repo, uploader(repo), as_, claims, moderation).also { advanceUntilIdle() }
+
+    // --- Possible matches (decision 0028) --------------------------------------------------
+
+    @Test
+    fun `the poster of an open item sees its possible matches, best first`() = runTest(main.dispatcher) {
+        repo.matches = mapOf(
+            "mine" to MatchList(MatchMethod.HYBRID, listOf(Match(item("found"), 1.2), Match(item("myfound"), 0.9))),
+        )
+        val st = open("mine").state.value
+        assertTrue(st.showMatches)
+        assertEquals(listOf("found", "myfound"), st.matches?.map { it.id })
+        assertFalse(st.matchesByWordsOnly)
+    }
+
+    @Test
+    fun `says when the server could only match by words`() = runTest(main.dispatcher) {
+        repo.matches = mapOf("mine" to MatchList(MatchMethod.TEXT, listOf(Match(item("found"), 0.3))))
+        assertTrue(open("mine").state.value.matchesByWordsOnly)
+    }
+
+    @Test
+    fun `other people's items and closed items don't ask for matches`() = runTest(main.dispatcher) {
+        repo.all = repo.all + item("myreturned", type = ItemType.FOUND, mine = true, status = "RETURNED")
+        open("theirs")
+        open("found", staff)
+        assertFalse(open("myreturned").state.value.showMatches)
+        assertTrue(repo.matchCalls.isEmpty())
+    }
+
+    @Test
+    fun `a failure to load matches still shows the item, and can be retried`() = runTest(main.dispatcher) {
+        repo.failMatches = IOException("offline")
+        val vm = open("mine")
+        assertNotNull(vm.state.value.item)
+        assertNotNull(vm.state.value.matchesError)
+        assertEquals(null, vm.state.value.matches)
+
+        vm.loadMatches(); advanceUntilIdle()
+        assertEquals(null, vm.state.value.matchesError)
+        assertEquals(emptyList<Any>(), vm.state.value.matches)
+    }
 
     @Test
     fun `staff mark a found item as handed in at the desk, and can undo it`() = runTest(main.dispatcher) {

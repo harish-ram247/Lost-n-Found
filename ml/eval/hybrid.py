@@ -41,6 +41,7 @@ class Weights:
 
 
 # Chosen by `python -m eval.tune` on the dev split (decision 0027). Don't tune on test.
+# The backend runs the same weights from `app.matching` in application.yml: change both together.
 CHOSEN = Weights(category=0.0, place=0.1, time=0.2, tau_hours=24)
 
 

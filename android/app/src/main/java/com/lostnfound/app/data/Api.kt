@@ -77,6 +77,18 @@ data class Item(
 @Serializable
 data class ItemPage(val items: List<Item>, val nextCursor: String? = null)
 
+/**
+ * How the server ranked the suggestions (decisions 0027, 0028): HYBRID uses the meaning of the
+ * text plus place and time; TEXT is the word-matching fallback, while the item has no embedding yet.
+ */
+enum class MatchMethod { HYBRID, TEXT }
+
+@Serializable
+data class Match(val item: Item, val score: Double)
+
+@Serializable
+data class MatchList(val method: MatchMethod, val matches: List<Match>)
+
 @Serializable
 data class CreateItemRequest(
     val type: ItemType,
@@ -238,6 +250,10 @@ interface LostnFoundApi {
 
     @POST("api/items")
     suspend fun create(@Body request: CreateItemRequest): Item
+
+    /** Only the item's poster (or staff) may ask; best first. */
+    @GET("api/items/{id}/matches")
+    suspend fun matches(@Path("id") id: String): MatchList
 
     @PUT("api/items/{id}/custody")
     suspend fun setCustody(@Path("id") id: String, @Body request: SetCustodyRequest): Item

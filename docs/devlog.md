@@ -25,6 +25,53 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-05 · Phase 4: match suggestions in the app
+
+**Did:**
+- New branch `phase-4/match-suggestions` from `main` (`a871d43`). Recorded [0028](decisions/0028-match-suggestions.md).
+- **Backend:** `GET /api/items/{id}/matches` lists the top 5 (up to 20) open items of the other type, for the item's poster and staff only.
+  - With a vector, it ranks by the hybrid score: the same formula as `ml/eval/hybrid.py`, with the weights under `app.matching`.
+  - Without one, it falls back to the full-text baseline and answers `method: TEXT`.
+- **Android:** a "Possible matches" section on your own open item.
+  - Tapping a card opens that item.
+  - A note says when the list is matched by words only.
+  - Loading errors stay in the section, with a retry.
+- **Tests:**
+  - 7 backend tests, with vectors written by hand:
+    - ranking, and everything left out;
+    - place and time deciding when the text ties;
+    - matching from a found item;
+    - the text fallback;
+    - the limit;
+    - access;
+    - a closed item.
+  - 4 Android view model tests.
+  - The API-docs test now lists the new endpoint.
+
+**Decided (small):**
+- In hybrid mode, candidates without a vector are left out for their first few seconds, so one list never mixes two score scales.
+- The score is sent to the app but not shown.
+- Staff can call the endpoint, but the app shows the section only on your own item.
+
+**Broke / stuck:**
+- **The API-docs test failed,** as designed: it lists every endpoint, so a new one has to be added on purpose.
+- **I started the Android build before writing the fake repository's new method.** It finished in time, but only by luck.
+
+**Verified:**
+- 145 backend and 79 Android tests pass.
+- The API container was rebuilt with the new endpoint.
+- Not yet tried on the phone.
+
+**Learned:**
+- **A fallback should announce itself.** The API says which method ran, so the app can be honest that a list is rougher.
+- **Writing vectors by hand in tests** makes the expected order computable on paper (1.05 + 0.192 > 1.0 + 0.192 > 1.1 + 0.087), so a wrong weight fails loudly.
+
+**Next:**
+- A phone test: post a lost item from one account and a similar found item from another, then open the lost item.
+- Step 6: choose the alert cut-off from precision and recall on the test set.
+
+---
+
 ## 2026-12-05 · Phase 4: the hybrid score
 
 **Did:**

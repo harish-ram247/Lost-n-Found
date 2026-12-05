@@ -19,6 +19,8 @@ interface ItemRepository {
     /** Everything the signed-in user reported, including expired and closed items. */
     suspend fun mine(cursor: String?, limit: Int = PAGE_SIZE): ItemPage
     suspend fun item(id: String): Item
+    /** Possible matches for the user's own item, best first. */
+    suspend fun matches(id: String): MatchList
     suspend fun create(request: CreateItemRequest): Item
     suspend fun delete(id: String)
     /** Staff only; the server returns 403 for anyone else. */
@@ -47,6 +49,8 @@ class ApiItemRepository @Inject constructor(private val api: LostnFoundApi) : It
     override suspend fun mine(cursor: String?, limit: Int) = api.myItems(cursor, limit)
 
     override suspend fun item(id: String) = api.item(id)
+
+    override suspend fun matches(id: String) = api.matches(id)
 
     override suspend fun create(request: CreateItemRequest): Item =
         api.create(request).also { _changes.tryEmit(Unit) }

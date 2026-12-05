@@ -153,6 +153,7 @@ private fun SignedInApp(unread: Int, onSignOut: () -> Unit) {
                         creationCallback = { factory -> factory.create(key.itemId) },
                     ),
                     onBack = ::back,
+                    onOpenItem = { id -> backStack.add(DetailKey(id)) },
                 )
             }
         },
