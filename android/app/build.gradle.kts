@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,6 +8,12 @@ plugins {
     alias(libs.plugins.hilt)
     // Reads app/google-services.json (git-ignored; CI writes a placeholder)
     alias(libs.plugins.google.services)
+}
+
+// Release signing: android/keystore.properties (git-ignored) names the key file and its passwords.
+// Without it the release build is unsigned, so CI and other machines still build.
+val keystoreProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -29,6 +37,18 @@ android {
         buildConfigField("String", "CAMPUS_EMAIL_DOMAIN", "\"citchennai.net\"")
     }
 
+    signingConfigs {
+        if (keystoreProps.isNotEmpty()) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                // keytool makes PKCS12 key stores, which have one password for the store and its key.
+                keyPassword = keystoreProps.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // A phone connected with USB or wireless debugging, after `adb reverse tcp:8080 tcp:8080`:
@@ -37,8 +57,11 @@ android {
         }
         release {
             isMinifyEnabled = false
-            // The pilot server (decision 0033, docs/deploy.md)
-            buildConfigField("String", "API_BASE_URL", "\"https://lost-n-found.duckdns.org/\"")
+            signingConfig = signingConfigs.findByName("release")
+            // The server the installed app talks to: lostnfound.releaseApiUrl in gradle.properties
+            // (the laptop through ngrok for demos, a VM later; docs/demo.md)
+            val apiUrl = providers.gradleProperty("lostnfound.releaseApiUrl").get()
+            buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
         }
     }
 

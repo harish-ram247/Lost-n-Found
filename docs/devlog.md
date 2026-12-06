@@ -25,6 +25,30 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-06 · Phase 5: live link through ngrok, and a signed release APK
+
+**Did:**
+- **Live link:** the laptop stack is reachable at `https://pucker-dolphin-aerospace.ngrok-free.dev` through ngrok's free static domain ([0036](decisions/0036-live-demo-ngrok-laptop.md)). The health check answers from outside.
+- **Release APK:** signed with my own key, which lives outside the repository. `android/keystore.properties` (git-ignored) points to it; without that file the release build is unsigned, so CI is unaffected. The server address is the Gradle property `lostnfound.releaseApiUrl`.
+- **Turned the API docs off for the public link:** `API_DOCS_ENABLED` in docker-compose.yml, set to false in `.env`.
+- **Tested on my phone over mobile data,** with USB and `adb reverse` off: sign-in, the item list with photos, and posting all worked through the public link.
+- Wrote the runbook: [docs/demo.md](demo.md).
+
+**Broke / stuck:**
+- **ngrok refused to connect:** the installed agent (3.3.1) was older than the account's minimum (3.30). `ngrok update` fixed it.
+- **The release build couldn't open the key** ("failed to decrypt safe contents entry"). The password line in `keystore.properties` didn't match what keytool accepted. Checking the password with `keytool -list` showed the password itself was fine, and correcting that line fixed the build.
+
+**Learned:**
+- **keytool makes PKCS12 key stores,** which have one password for the store and its key; a separate key password is ignored when the key is made. The build now uses the store password for both.
+- **`.properties` values are read literally:** quotes and trailing spaces become part of the value, and `\` is an escape character.
+- **Android only updates an app with one signed by the same key,** so the debug build had to be uninstalled before the release build would install.
+
+**Next:**
+- The README: screenshots, an architecture diagram, matching results, and a demo video.
+- Make the GHCR image packages public.
+
+---
+
 ## 2026-12-06 · Phase 5: re-scoped to a showcase, and demo data
 
 **Decided (by me):**

@@ -42,3 +42,8 @@ secrets/*
 
 # Embedding models downloaded by the evaluation (ml/eval/embed.py)
 .cache/
+
+# Android release signing: the key and its passwords never go into Git
+*.jks
+*.keystore
+keystore.properties
