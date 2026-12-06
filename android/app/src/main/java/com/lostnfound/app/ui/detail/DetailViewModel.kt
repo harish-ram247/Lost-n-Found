@@ -57,6 +57,8 @@ data class DetailUiState(
     val matches: List<Item>? = null,
     /** The server matched by words only, because the item has no embedding yet. */
     val matchesByWordsOnly: Boolean = false,
+    /** Matches scoring at or above the alert cut-off: shown as "Strong match". */
+    val strongMatchIds: Set<String> = emptySet(),
     val matchesError: String? = null,
     /** The match the user last said "Not mine" to, offered for undo while the screen is open (decision 0031). */
     val hiddenMatch: Item? = null,
@@ -220,6 +222,9 @@ class DetailViewModel @AssistedInject constructor(
                     it.copy(
                         matches = result.matches.map { m -> m.item },
                         matchesByWordsOnly = result.method == MatchMethod.TEXT,
+                        // Word-match scores are on a different scale, so only hybrid scores count.
+                        strongMatchIds = if (result.method != MatchMethod.HYBRID) emptySet()
+                        else result.matches.filter { m -> m.score >= STRONG_MATCH_SCORE }.map { m -> m.item.id }.toSet(),
                         matchesError = null,
                     )
                 }
@@ -377,3 +382,9 @@ class DetailViewModel @AssistedInject constructor(
         const val MAX_ANSWER = 500
     }
 }
+
+/**
+ * The server's alert cut-off (decision 0029, app.matching.alert-threshold): a hybrid score this high
+ * is what sends a push, so the app calls it a strong match. Change both together.
+ */
+const val STRONG_MATCH_SCORE = 0.85

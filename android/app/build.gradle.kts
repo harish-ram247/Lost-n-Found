@@ -122,6 +122,12 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.exifinterface)
 
+    // Frosted glass: Compose can blur a view itself but not what's behind it, so Haze does that
+    // (real blur on Android 12+, a translucent tint before). Decision 0037.
+    implementation(libs.haze.blur)
+    implementation(libs.haze.blur.materials)
+    implementation(libs.haze.glass)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

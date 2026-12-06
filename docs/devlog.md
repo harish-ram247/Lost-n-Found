@@ -25,6 +25,42 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-06 · Phase 5: UI polish
+
+**Decided:**
+- **Fixed brand colours instead of the wallpaper's (dynamic colour).** With dynamic colour the app looked different on every phone, and screenshots and the demo video looked random. I picked **electric indigo** from three bright options. Lost is a **coral** label and Found a **green** one, the same in light and dark mode. Every text colour was checked for contrast (at least 4.5:1).
+- **"Strong match" uses the alert cut-off (0.85, [0029](decisions/0029-alert-threshold.md)),** and only for hybrid scores, since word-match scores are on a different scale. The number is in the app and the server; a comment on each side says to change both together.
+- **No new libraries:** Material 3 theming, Material icons, and Android's own relative-time formatting.
+
+**Did:**
+- **App icon:** a white map pin with a check mark on indigo, as an adaptive icon with a one-colour layer for Android 13 themed icons. The sign-in screen shows the same mark.
+- **Item cards:**
+  - a Lost/Found label;
+  - a category icon when there's no photo, so cards line up;
+  - "8 hours ago" or "Yesterday" instead of a full date.
+- **Empty lists:** an icon, a title, one line of help, and a "Report an item" button on the home list.
+- **Sign-in:** the logo, a one-line pitch, and a show/hide password eye button.
+- **Match cards:** strong matches get a label and an indigo tint.
+- **Report button:** solid indigo.
+- Checked on my phone in light and dark mode.
+
+**Then, glass and motion on the home screen** ([0037](decisions/0037-frosted-glass-haze.md)):
+- **Frosted header:** the app bar and filter chips float over the list, and cards scroll underneath, blurred. A hairline fades in under the header once you scroll.
+- **Liquid-glass Report button,** tinted indigo. It shows "Report" at the top of the list and shrinks to its + icon while you browse.
+- **Cards** fade and rise into place the first time they appear, each a little after the one above, sink slightly when pressed, and glide to new places when the filter changes.
+- **Library:** Haze, because Compose can't blur what's behind a view. It falls back to a translucent tint before Android 12.
+
+**Broke / stuck:**
+- **The list opened scrolled to the bottom.** The first entrance animation started each card at zero height (AnimatedVisibility), which confused the list's scroll anchoring. Animating only opacity and offset (graphicsLayer) fixed it.
+- **The glass button vanished over empty space in dark mode:** the glass had nothing behind it to tint. The list now draws the screen colour as part of the blur source.
+- **In light mode the icon squares were invisible** (the same grey as the card). Fixed by giving cards and tiles different surface colours.
+
+**Learned:**
+- **Material 3 colour roles** (primary, container, surface levels) make dark mode mostly automatic. Colours that must look the same in both modes, like the Lost and Found labels, sit outside the scheme.
+- **An adaptive icon is two layers plus a safe zone:** launchers crop the 108 dp canvas to different shapes, so the artwork stays in the middle 66 dp.
+
+---
+
 ## 2026-12-06 · Phase 5: live link through ngrok, and a signed release APK
 
 **Did:**

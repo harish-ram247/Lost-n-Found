@@ -1,6 +1,49 @@
 package com.lostnfound.app.ui.feed
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import com.lostnfound.app.ui.theme.BrandIndigo
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.hazeGlass
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +53,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material.icons.filled.Person
@@ -22,7 +66,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.lostnfound.app.data.Me
 import com.lostnfound.app.ui.formatDate
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +78,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.ui.common.EmptyState
 import com.lostnfound.app.ui.common.PagedItemList
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,58 +101,138 @@ fun FeedScreen(
         vm.loadMe()
         onPauseOrDispose { }
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("LostnFound") },
-                actions = {
-                    IconButton(onClick = onNotifications) {
-                        BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
-                            Icon(
-                                Icons.Filled.Notifications,
-                                contentDescription = if (unread > 0) "Notifications, $unread unread" else "Notifications",
-                            )
-                        }
-                    }
-                    if (me?.isStaff == true) {
-                        IconButton(onClick = onStaff) {
-                            Icon(Icons.Filled.Shield, contentDescription = "Staff: reports and users")
-                        }
-                    }
-                    IconButton(onClick = onMyClaims) {
-                        Icon(Icons.Filled.Inventory2, contentDescription = "My claims")
-                    }
-                    IconButton(onClick = onMyItems) {
-                        Icon(Icons.Filled.Person, contentDescription = "My items")
-                    }
-                    IconButton(onClick = onSignOut) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
-                    }
-                },
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onReport,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Report") },
-            )
-        },
-    ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
-            me?.takeIf { it.isBlocked }?.let { BlockedBanner(it) }
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = filter == null, onClick = { vm.setFilter(null) }, label = { Text("All") })
-                ItemType.entries.forEach { type ->
-                    FilterChip(selected = filter == type, onClick = { vm.setFilter(type) }, label = { Text(type.label) })
-                }
-            }
+    val hazeState = rememberHazeState()
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    var headerHeight by remember { mutableStateOf(0.dp) }
+    // The Report button shows its label at the top of the list and shrinks to its icon while browsing
+    val expanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
+    // A hairline under the header fades in once cards are scrolling beneath it
+    val scrolled by remember { derivedStateOf { listState.canScrollBackward } }
+    val dividerAlpha by animateFloatAsState(if (scrolled) 1f else 0f, tween(200), label = "divider")
+    // The list's top padding comes from the header's measured height, which arrives after the
+    // first layout; jump back to the very top then, so the first card isn't left under the header.
+    LaunchedEffect(headerHeight) {
+        if (listState.firstVisibleItemIndex <= 1) listState.scrollToItem(0)
+    }
+
+    // No Scaffold top bar: the list runs edge to edge and the frosted header floats over it.
+    Scaffold(contentWindowInsets = WindowInsets(0)) { _ ->
+        Box(Modifier.fillMaxSize()) {
             PagedItemList(
                 state = list,
-                emptyText = "Nothing reported yet. If you've lost or found something, tap Report.",
+                empty = EmptyState(
+                    icon = Icons.Outlined.Search,
+                    title = "Nothing reported yet",
+                    text = "Lost or found something on campus? Post it, and we'll look for a match.",
+                    action = "Report an item" to onReport,
+                ),
                 onRefresh = { vm.refresh() },
                 onLoadMore = vm::loadMore,
                 onOpenItem = onOpenItem,
+                listState = listState,
+                topInset = headerHeight,
+                hazeState = hazeState,
+            )
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
+                    // Frosted glass: the cards scrolling underneath show through, blurred
+                    .hazeBlur(HazeInput.Sources(hazeState), HazeMaterials.thin()),
+            ) {
+                TopAppBar(
+                    title = { Text("LostnFound", fontWeight = FontWeight.SemiBold) },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
+                    actions = {
+                        IconButton(onClick = onNotifications) {
+                            BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
+                                Icon(
+                                    Icons.Filled.Notifications,
+                                    contentDescription = if (unread > 0) "Notifications, $unread unread" else "Notifications",
+                                )
+                            }
+                        }
+                        if (me?.isStaff == true) {
+                            IconButton(onClick = onStaff) {
+                                Icon(Icons.Filled.Shield, contentDescription = "Staff: reports and users")
+                            }
+                        }
+                        IconButton(onClick = onMyClaims) {
+                            Icon(Icons.Filled.Inventory2, contentDescription = "My claims")
+                        }
+                        IconButton(onClick = onMyItems) {
+                            Icon(Icons.Filled.Person, contentDescription = "My items")
+                        }
+                        IconButton(onClick = onSignOut) {
+                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
+                        }
+                    },
+                )
+                me?.takeIf { it.isBlocked }?.let { BlockedBanner(it) }
+                Row(
+                    Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(selected = filter == null, onClick = { vm.setFilter(null) }, label = { Text("All") })
+                    ItemType.entries.forEach { type ->
+                        FilterChip(selected = filter == type, onClick = { vm.setFilter(type) }, label = { Text(type.label) })
+                    }
+                }
+                HorizontalDivider(Modifier.alpha(dividerAlpha), color = MaterialTheme.colorScheme.outlineVariant)
+            }
+
+            GlassReportButton(
+                hazeState = hazeState,
+                expanded = expanded,
+                onClick = onReport,
+                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
+            )
+        }
+    }
+}
+
+/**
+ * The Report button as liquid glass: it bends and blurs the cards behind it, tinted with the brand
+ * indigo so the white label stays readable. On phones older than Android 12 it is solid indigo.
+ */
+@Composable
+private fun GlassReportButton(hazeState: HazeState, expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(20.dp)
+    // The brand indigo in both themes (the dark theme's primary is too pale for white text);
+    // a softer highlight than the default, so it reads as a button rather than a bubble.
+    val style = remember {
+        GlassStyle {
+            shape(shape)
+            tint(BrandIndigo.copy(alpha = 0.86f))
+            fallbackColor(BrandIndigo)
+            specularIntensity(0.25f)
+            rimHighlight(0.35f, 1.dp, 0f)
+        }
+    }
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .height(56.dp)
+            .hazeGlass(HazeInput.Sources(hazeState), style, interactionSource = interaction)
+            .clip(shape)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Report an item" }
+            .padding(horizontal = 16.dp)
+            .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White)
+        AnimatedVisibility(visible = expanded, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
+            Text(
+                "Report",
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 12.dp, end = 4.dp),
             )
         }
     }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): one colour, so the check is cut out of the pin. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.4"
+        android:scaleY="2.4"
+        android:translateX="25.2"
+        android:translateY="25.2">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7z M8.27,9.73L10.37,11.83C10.72,12.18 11.28,12.18 11.63,11.83L15.73,7.73C16.08,7.38 16.08,6.82 15.73,6.47C15.38,6.12 14.82,6.12 14.47,6.47L11,9.94L9.53,8.47C9.18,8.12 8.62,8.12 8.27,8.47C7.92,8.82 7.92,9.38 8.27,9.73z" />
+    </group>
+</vector>

@@ -42,6 +42,7 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0034](0034-hosting-azure-students-vm.md) | Hosting: an Azure for Students 1 GB VM, with images built by GitHub Actions | Accepted | 2026-12-06 |
 | [0035](0035-backups.md) | Backups: a nightly pg_dump and photo archive, kept 7 days, pulled to the laptop | Accepted | 2026-12-06 |
 | [0036](0036-live-demo-ngrok-laptop.md) | Live demo: the laptop behind an ngrok static domain, with a signed release APK | Accepted | 2026-12-06 |
+| [0037](0037-frosted-glass-haze.md) | Frosted glass on the home screen with the Haze library | Accepted | 2026-12-06 |
 
 ## Rules
 

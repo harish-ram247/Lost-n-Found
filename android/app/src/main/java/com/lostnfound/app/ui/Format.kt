@@ -1,5 +1,6 @@
 package com.lostnfound.app.ui
 
+import android.text.format.DateUtils
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -14,3 +15,10 @@ fun formatDateTime(iso: String): String =
 
 fun formatDate(iso: String): String =
     runCatching { Instant.parse(iso).atZone(ZoneId.systemDefault()).format(dateOnly) }.getOrDefault(iso)
+
+/** "5 minutes ago", "Yesterday", "3 days ago": how long ago, for scanning a list. Older than a week: the date. */
+fun timeAgo(iso: String, now: Long = System.currentTimeMillis()): String = runCatching {
+    val millis = Instant.parse(iso).toEpochMilli()
+    if (now - millis > DateUtils.WEEK_IN_MILLIS) formatDate(iso)
+    else DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS).toString()
+}.getOrDefault(iso)

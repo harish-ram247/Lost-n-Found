@@ -81,7 +81,8 @@ app:
     time-scale: PT24H       # after this long the time bonus is 37% of its full value
     time-slack: PT3H        # an item found up to this long before the loss still counts
     # A hybrid score at or above this is a strong match, worth a push alert (decision 0029).
-    # Chosen with python -m eval.threshold; equal to ALERT_THRESHOLD in ml/eval/threshold.py.
+    # Chosen with python -m eval.threshold; equal to ALERT_THRESHOLD in ml/eval/threshold.py
+    # and to STRONG_MATCH_SCORE in the Android app (DetailViewModel.kt). Change them together.
     alert-threshold: 0.85
     # Strong matches are pushed to the lost report's owner, at most this many per report a day;
     # the rest only appear in the app (decision 0030).
