@@ -6,16 +6,21 @@ import com.lostnfound.api.error.ForbiddenException
 import com.lostnfound.api.item.ItemResponse
 import com.lostnfound.api.item.ItemService
 import com.lostnfound.api.item.ItemStatus
+import com.lostnfound.api.item.ItemType
 import com.lostnfound.api.user.AppUser
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.Clock
 import java.time.Duration
@@ -73,13 +78,31 @@ class MatchRepository(private val jdbc: JdbcClient) {
     // The candidates every method shares: open items of the other type, posted by someone else,
     // visible, unexpired, and not found long before the loss. For a LOST source the candidates
     // are FOUND items found after (lost time - slack); for a FOUND source, the other way round.
+    // Pairs the owner has ruled out with "Not mine" are left out on both sides (decision 0031),
+    // which also keeps the alert job, using the same query, from alerting for them.
     private val candidates = """
         c.type <> src.type
         AND c.reporter_id <> src.reporter_id
         AND c.status = 'OPEN' AND c.hidden_at IS NULL AND c.expires_at > :now
         AND CASE WHEN src.type = 'LOST' THEN c.event_time >= src.event_time - make_interval(secs => :slack)
                  ELSE c.event_time <= src.event_time + make_interval(secs => :slack) END
+        AND NOT EXISTS (
+            SELECT 1 FROM not_mine nm
+            WHERE (src.type = 'LOST' AND nm.lost_item_id = :id AND nm.found_item_id = c.id)
+               OR (src.type = 'FOUND' AND nm.found_item_id = :id AND nm.lost_item_id = c.id)
+        )
     """
+
+    /** Returns nothing: a second "Not mine" for the same pair changes nothing. */
+    fun markNotMine(lostId: UUID, foundId: UUID, now: java.time.Instant) {
+        jdbc.sql("INSERT INTO not_mine (lost_item_id, found_item_id, created_at) VALUES (:lost, :found, :now) ON CONFLICT DO NOTHING")
+            .param("lost", lostId).param("found", foundId).param("now", now.atOffset(ZoneOffset.UTC)).update()
+    }
+
+    fun unmarkNotMine(lostId: UUID, foundId: UUID) {
+        jdbc.sql("DELETE FROM not_mine WHERE lost_item_id = :lost AND found_item_id = :found")
+            .param("lost", lostId).param("found", foundId).update()
+    }
 
     /** Null when the source item has no vector from [model] yet. */
     fun hybrid(id: UUID, model: String, p: MatchingProperties, now: java.time.Instant, limit: Int): List<Scored>? {
@@ -190,6 +213,19 @@ class MatchService(
         val responses = items.responses(found.map { it.first }, user.id)
         return MatchList(method, responses.zip(found) { r, (_, score) -> Match(r, Math.round(score * 1000) / 1000.0) })
     }
+
+    /**
+     * The owner of lost report [itemId] says found item [matchId] isn't theirs (decision 0031), or
+     * takes that back. Only the owner: it's their knowledge, so staff can't say it for them.
+     */
+    fun setNotMine(user: AppUser, itemId: UUID, matchId: UUID, notMine: Boolean) {
+        val lost = items.get(itemId, user)
+        if (lost.reporterId != user.id) throw ForbiddenException("Only the person who lost this item can say a match isn't theirs.")
+        if (lost.type != ItemType.LOST) throw BadRequestException("\"Not mine\" is for matches on a lost report.")
+        val found = items.get(matchId)
+        if (found.type != ItemType.FOUND) throw BadRequestException("A lost report can only be matched with a found item.")
+        if (notMine) repo.markNotMine(lost.id, found.id, clock.instant()) else repo.unmarkNotMine(lost.id, found.id)
+    }
 }
 
 @RestController
@@ -200,4 +236,16 @@ class MatchController(private val service: MatchService) {
     @GetMapping("/api/items/{id}/matches")
     fun matches(user: AppUser, @PathVariable id: UUID, @RequestParam limit: Int?): MatchList =
         service.matches(user, id, limit)
+
+    @Operation(summary = "Say a found item isn't yours: it leaves your lost report's matches, and is never alerted (decision 0031)")
+    @PutMapping("/api/items/{id}/matches/{matchId}/not-mine")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun notMine(user: AppUser, @PathVariable id: UUID, @PathVariable matchId: UUID) =
+        service.setNotMine(user, id, matchId, notMine = true)
+
+    @Operation(summary = "Undo \"Not mine\"")
+    @DeleteMapping("/api/items/{id}/matches/{matchId}/not-mine")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun undoNotMine(user: AppUser, @PathVariable id: UUID, @PathVariable matchId: UUID) =
+        service.setNotMine(user, id, matchId, notMine = false)
 }

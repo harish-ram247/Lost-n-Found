@@ -14,6 +14,8 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -180,6 +182,65 @@ class MatchApiTests {
             """,
         ).update()
         mvc.perform(get("/api/items/$lost/matches").signedInAs("desk")).andExpect(status().isOk)
+    }
+
+    // --- "Not mine" (decision 0031) ---------------------------------------------
+
+    private fun notMine(uid: String, item: UUID, match: UUID) =
+        mvc.perform(put("/api/items/$item/matches/$match/not-mine").signedInAs(uid))
+
+    private fun undoNotMine(uid: String, item: UUID, match: UUID) =
+        mvc.perform(delete("/api/items/$item/matches/$match/not-mine").signedInAs(uid))
+
+    @Test
+    fun `Not mine removes the pair from both sides, the next one moves up, and undo brings it back`() {
+        val lost = postItem("owner", "LOST", "Black wallet", hoursAgo = 3).also { vector(it, 1.0) }
+        val wrong = postItem("finder", "FOUND", "Wallet", hoursAgo = 2).also { vector(it, 1.0) }
+        val next = postItem("finder", "FOUND", "Purse", hoursAgo = 2).also { vector(it, 0.8, 0.6) }
+
+        notMine("owner", lost, wrong).andExpect(status().isNoContent)
+        notMine("owner", lost, wrong).andExpect(status().isNoContent) // saying it twice is harmless
+
+        assertThat(matches("owner", lost, limit = 1).ids()).containsExactly(next)
+        assertThat(matches("finder", wrong).ids()).doesNotContain(lost)
+
+        undoNotMine("owner", lost, wrong).andExpect(status().isNoContent)
+        undoNotMine("owner", lost, wrong).andExpect(status().isNoContent)
+        assertThat(matches("owner", lost).ids()).containsExactly(wrong, next)
+        assertThat(matches("finder", wrong).ids()).containsExactly(lost)
+    }
+
+    @Test
+    fun `Not mine also applies to the full-text fallback`() {
+        val lost = postItem("owner", "LOST", "Blue bottle", hoursAgo = 3, description = "Steel bottle")
+        val bottle = postItem("finder", "FOUND", "Bottle", hoursAgo = 2, description = "Steel bottle near the stairs")
+
+        notMine("owner", lost, bottle).andExpect(status().isNoContent)
+
+        assertThat(matches("owner", lost)["method"].asString()).isEqualTo("TEXT")
+        assertThat(matches("owner", lost).ids()).isEmpty()
+    }
+
+    @Test
+    fun `only the lost report's owner says Not mine, and only about a found item`() {
+        val lost = postItem("owner", "LOST", "Wallet", hoursAgo = 3)
+        val found = postItem("finder", "FOUND", "Wallet", hoursAgo = 2)
+        val otherLost = postItem("owner2", "LOST", "Wallet", hoursAgo = 3)
+
+        notMine("stranger", lost, found).andExpect(status().isForbidden)
+        notMine("finder", found, lost).andExpect(status().isBadRequest) // the finder's side
+        notMine("owner", lost, otherLost).andExpect(status().isBadRequest)
+        notMine("owner", lost, UUID.randomUUID()).andExpect(status().isNotFound)
+
+        // Staff can see an owner's matches, but can't say "Not mine" for them
+        mvc.perform(get("/api/me").signedInAs("desk")).andExpect(status().isOk)
+        jdbc.sql(
+            """
+            WITH who AS (SELECT set_config('app.changed_by', 'test', true), set_config('app.reason', 'test', true))
+            UPDATE users SET role = 'STAFF' FROM who WHERE firebase_uid = 'desk'
+            """,
+        ).update()
+        notMine("desk", lost, found).andExpect(status().isForbidden)
     }
 
     @Test

@@ -69,7 +69,12 @@ fun DetailScreen(vm: DetailViewModel, onBack: () -> Unit, onOpenItem: (String) -
         when {
             item != null -> ItemDetails(
                 item = item,
-                matches = { MatchSection(state, onRetry = vm::loadMatches, onOpenItem = onOpenItem) },
+                matches = {
+                    MatchSection(
+                        state, onRetry = vm::loadMatches, onOpenItem = onOpenItem,
+                        onNotMine = vm::notMine, onUndoNotMine = vm::undoNotMine,
+                    )
+                },
                 claims = { ClaimSection(state, vm) },
                 report = { ReportSection(state, vm) },
                 error = state.error,

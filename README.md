@@ -35,6 +35,7 @@ docker compose up --build
 | ML service | <http://localhost:8000/health>. `POST /embed` turns texts into vectors; try it at <http://localhost:8000/docs>. The model is downloaded when the image is built. |
 | Embeddings | A few seconds after an item is posted, the API stores its vector in `item_embeddings`. If the ML service is down, items are still posted and get their vectors when it's back. Settings under `app.embeddings` in `application.yml`. |
 | Match alerts | A few seconds after an item gets its vector, the API checks it once for strong matches (hybrid score 0.85 or more) and pushes them to the lost report's owner, at most 3 a day per report; weaker ones only appear under "Possible matches". Every strong pair is kept in `match_alerts`. Settings under `app.matching`. |
+| Not mine | On their own lost report, an owner can say a suggested found item isn't theirs. The pair leaves both posters' suggestions and is never alerted; it's kept in `not_mine`, and the share of alerts marked "Not mine" is the real-world precision check (query in [0031](docs/decisions/0031-not-mine.md)). |
 | PostgreSQL | `localhost:5433`, database `lostnfound` (5433 avoids clashing with a locally installed PostgreSQL) |
 | Photos | Docker volume `photos`, mounted at `/data/photos` in the API container. Back it up with the database. |
 | API docs | <http://localhost:8080/swagger-ui.html> (local only). Get a sign-in token with `.\scripts\get-firebase-token.ps1`, then click **Authorize** and paste it. |

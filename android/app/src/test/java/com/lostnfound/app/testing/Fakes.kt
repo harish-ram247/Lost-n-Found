@@ -10,6 +10,7 @@ import com.lostnfound.app.data.UserRef
 import com.lostnfound.app.data.Category
 import com.lostnfound.app.data.NotificationList
 import com.lostnfound.app.data.NotificationRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import com.lostnfound.app.data.Claim
@@ -122,6 +123,21 @@ class FakeItemRepository(var all: List<Item> = emptyList(), private val pageSize
         matchCalls += id
         failMatches?.let { failMatches = null; throw it }
         return matches[id] ?: MatchList(MatchMethod.HYBRID, emptyList())
+    }
+
+    /** (item, match, notMine) per call, in order. */
+    val notMineCalls = mutableListOf<Triple<String, String, Boolean>>()
+    var failNotMine: Exception? = null
+    /** "Not mine" about this match fails. */
+    var failNotMineOf: String? = null
+    /** While set and not completed, "Not mine" requests (not undos) wait, like a slow network. */
+    var notMineGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun setNotMine(id: String, matchId: String, notMine: Boolean) {
+        if (notMine) notMineGate?.await()
+        failNotMine?.let { failNotMine = null; throw it }
+        if (notMine && matchId == failNotMineOf) throw IOException("offline")
+        notMineCalls += Triple(id, matchId, notMine)
     }
 
     override suspend fun create(request: CreateItemRequest): Item {

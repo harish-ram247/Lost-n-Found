@@ -15,6 +15,7 @@ import com.lostnfound.app.testing.MainDispatcherRule
 import com.lostnfound.app.testing.claim
 import com.lostnfound.app.testing.item
 import com.lostnfound.app.testing.uploader
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -86,6 +87,85 @@ class DetailViewModelTest {
         vm.loadMatches(); advanceUntilIdle()
         assertEquals(null, vm.state.value.matchesError)
         assertEquals(emptyList<Any>(), vm.state.value.matches)
+    }
+
+    // --- "Not mine" (decision 0031) ------------------------------------------------------
+
+    @Test
+    fun `Not mine hides the match at once, and undo brings it back`() = runTest(main.dispatcher) {
+        repo.matches = mapOf(
+            "mine" to MatchList(MatchMethod.HYBRID, listOf(Match(item("found"), 1.2), Match(item("myfound"), 0.9))),
+        )
+        val vm = open("mine")
+        assertTrue(vm.state.value.canSayNotMine)
+
+        vm.notMine(item("found")); advanceUntilIdle()
+        assertEquals(listOf("myfound"), vm.state.value.matches?.map { it.id })
+        assertEquals("found", vm.state.value.hiddenMatch?.id)
+        assertEquals(listOf(Triple("mine", "found", true)), repo.notMineCalls)
+
+        vm.undoNotMine(); advanceUntilIdle()
+        assertEquals(null, vm.state.value.hiddenMatch)
+        assertEquals(Triple("mine", "found", false), repo.notMineCalls.last())
+        assertEquals(listOf("found", "myfound"), vm.state.value.matches?.map { it.id })
+    }
+
+    @Test
+    fun `if Not mine fails, the match comes back with the error`() = runTest(main.dispatcher) {
+        repo.matches = mapOf("mine" to MatchList(MatchMethod.HYBRID, listOf(Match(item("found"), 1.2))))
+        val vm = open("mine")
+        repo.failNotMine = IOException("offline")
+
+        vm.notMine(item("found")); advanceUntilIdle()
+
+        assertEquals(listOf("found"), vm.state.value.matches?.map { it.id })
+        assertEquals(null, vm.state.value.hiddenMatch)
+        assertNotNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `undo waits for the Not mine request, so the server sees them in order`() = runTest(main.dispatcher) {
+        repo.matches = mapOf("mine" to MatchList(MatchMethod.HYBRID, listOf(Match(item("found"), 1.2))))
+        val vm = open("mine")
+        repo.notMineGate = CompletableDeferred()
+
+        vm.notMine(item("found")); advanceUntilIdle()
+        vm.undoNotMine(); advanceUntilIdle() // tapped while "Not mine" is still on its way
+        assertTrue(repo.notMineCalls.isEmpty())
+        repo.notMineGate!!.complete(Unit); advanceUntilIdle()
+
+        assertEquals(listOf(Triple("mine", "found", true), Triple("mine", "found", false)), repo.notMineCalls)
+        assertEquals(listOf("found"), vm.state.value.matches?.map { it.id })
+    }
+
+    @Test
+    fun `a failed Not mine doesn't take away the undo for a match hidden after it`() = runTest(main.dispatcher) {
+        repo.matches = mapOf(
+            "mine" to MatchList(MatchMethod.HYBRID, listOf(Match(item("found"), 1.2), Match(item("myfound"), 0.9))),
+        )
+        val vm = open("mine")
+        repo.notMineGate = CompletableDeferred()
+        repo.failNotMineOf = "found"
+
+        vm.notMine(item("found")); advanceUntilIdle()
+        vm.notMine(item("myfound")); advanceUntilIdle()
+        repo.notMineGate!!.complete(Unit); advanceUntilIdle()
+
+        assertEquals("myfound", vm.state.value.hiddenMatch?.id)
+        assertNotNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `a finder sees matches on their found item but can't say Not mine`() = runTest(main.dispatcher) {
+        repo.matches = mapOf("myfound" to MatchList(MatchMethod.HYBRID, listOf(Match(item("theirs"), 1.1))))
+        val vm = open("myfound")
+        assertTrue(vm.state.value.showMatches)
+        assertFalse(vm.state.value.canSayNotMine)
+
+        vm.notMine(item("theirs")); advanceUntilIdle()
+
+        assertTrue(repo.notMineCalls.isEmpty())
+        assertEquals(listOf("theirs"), vm.state.value.matches?.map { it.id })
     }
 
     @Test

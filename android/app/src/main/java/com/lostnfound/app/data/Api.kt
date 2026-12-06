@@ -255,6 +255,13 @@ interface LostnFoundApi {
     @GET("api/items/{id}/matches")
     suspend fun matches(@Path("id") id: String): MatchList
 
+    /** The owner of lost report [id] says found item [matchId] isn't theirs (decision 0031). 204. */
+    @PUT("api/items/{id}/matches/{matchId}/not-mine")
+    suspend fun notMine(@Path("id") id: String, @Path("matchId") matchId: String): Response<Unit>
+
+    @DELETE("api/items/{id}/matches/{matchId}/not-mine")
+    suspend fun undoNotMine(@Path("id") id: String, @Path("matchId") matchId: String): Response<Unit>
+
     @PUT("api/items/{id}/custody")
     suspend fun setCustody(@Path("id") id: String, @Body request: SetCustodyRequest): Item
 

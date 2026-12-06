@@ -22,6 +22,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,6 +58,8 @@ data class DetailUiState(
     /** The server matched by words only, because the item has no embedding yet. */
     val matchesByWordsOnly: Boolean = false,
     val matchesError: String? = null,
+    /** The match the user last said "Not mine" to, offered for undo while the screen is open (decision 0031). */
+    val hiddenMatch: Item? = null,
 ) {
     /** The user's latest claim on this item, if any. */
     val myClaim: Claim? get() = claims.firstOrNull { it.mine }
@@ -86,6 +89,9 @@ data class DetailUiState(
 
     /** Suggestions are for the poster's own open item. */
     val showMatches: Boolean get() = item != null && item.mine && item.status == "OPEN"
+
+    /** Only the owner of a lost report can say a found item isn't theirs; the server checks this too. */
+    val canSayNotMine: Boolean get() = showMatches && item?.type == ItemType.LOST
 
     /** Staff can record where an open found item is held. */
     val canSetCustody: Boolean get() = staff && item?.type == ItemType.FOUND && item.status == "OPEN"
@@ -222,6 +228,50 @@ class DetailViewModel @AssistedInject constructor(
             } catch (e: Exception) {
                 _state.update { it.copy(matchesError = e.userMessage()) }
             }
+        }
+    }
+
+    /**
+     * "Not mine" (decision 0031): the card goes at once, and comes back with the error if the
+     * server didn't take it. The next-best match appears on the next load.
+     */
+    fun notMine(match: Item) {
+        val st = _state.value
+        if (!st.canSayNotMine) return
+        _state.update { s -> s.copy(matches = s.matches?.filter { it.id != match.id }, hiddenMatch = match, error = null) }
+        notMineJob = viewModelScope.launch {
+            try {
+                repo.setNotMine(itemId, match.id, notMine = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Only drop the undo line if it's still about this match, not one hidden since
+                _state.update { s -> s.copy(hiddenMatch = s.hiddenMatch?.takeIf { it.id != match.id }, error = e.userMessage()) }
+                loadMatches()
+            }
+        }
+    }
+
+    /**
+     * The last "Not mine" request. Undo waits for it: sent side by side, the undo could reach the
+     * server first, and the "Not mine" landing after it would hide the match for good.
+     */
+    private var notMineJob: Job? = null
+
+    fun undoNotMine() {
+        val match = _state.value.hiddenMatch ?: return
+        _state.update { it.copy(hiddenMatch = null, error = null) }
+        viewModelScope.launch {
+            notMineJob?.join()
+            try {
+                repo.setNotMine(itemId, match.id, notMine = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(hiddenMatch = match, error = e.userMessage()) }
+                return@launch
+            }
+            loadMatches()
         }
     }
 

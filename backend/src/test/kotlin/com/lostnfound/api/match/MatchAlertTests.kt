@@ -12,6 +12,7 @@ import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfig
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -223,6 +224,20 @@ class MatchAlertTests {
 
         assertThat(notificationsOf("owner")).isEmpty()
         assertThat(notificationsOf("owner2")).isEmpty()
+    }
+
+    @Test
+    fun `a pair the owner said Not mine to is never alerted`() {
+        val wallet = lost("owner")
+        job.run()
+        val match = postItem("finder", "FOUND", "Wallet", hoursAgo = 2) // no vector yet
+        mvc.perform(put("/api/items/$wallet/matches/$match/not-mine").signedInAs("owner")).andExpect(status().isNoContent)
+        vector(match, 1.0)
+
+        job.run()
+
+        assertThat(notificationsOf("owner")).isEmpty()
+        assertThat(alertRows(wallet)).isEmpty()
     }
 
     @Test

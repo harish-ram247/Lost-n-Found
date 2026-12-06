@@ -21,6 +21,8 @@ interface ItemRepository {
     suspend fun item(id: String): Item
     /** Possible matches for the user's own item, best first. */
     suspend fun matches(id: String): MatchList
+    /** On the user's own lost report: found item [matchId] isn't theirs, or (false) take that back. */
+    suspend fun setNotMine(id: String, matchId: String, notMine: Boolean)
     suspend fun create(request: CreateItemRequest): Item
     suspend fun delete(id: String)
     /** Staff only; the server returns 403 for anyone else. */
@@ -51,6 +53,11 @@ class ApiItemRepository @Inject constructor(private val api: LostnFoundApi) : It
     override suspend fun item(id: String) = api.item(id)
 
     override suspend fun matches(id: String) = api.matches(id)
+
+    override suspend fun setNotMine(id: String, matchId: String, notMine: Boolean) {
+        val response = if (notMine) api.notMine(id, matchId) else api.undoNotMine(id, matchId)
+        if (!response.isSuccessful) throw HttpException(response)
+    }
 
     override suspend fun create(request: CreateItemRequest): Item =
         api.create(request).also { _changes.tryEmit(Unit) }

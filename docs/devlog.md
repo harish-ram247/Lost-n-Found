@@ -25,6 +25,48 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-06 · Phase 4: "Not mine"
+
+**Did:**
+- Merged steps 6 and 7 into `main` (de4fbee) after all three CI jobs passed on the match-alerts PR. That PR held both commits, so one fast-forward took both.
+- New branch `phase-4/not-mine` from `main`. Recorded [0031](decisions/0031-not-mine.md).
+- **Backend:**
+  - V13 `not_mine (lost_item_id, found_item_id, created_at)`;
+  - `PUT` and `DELETE /api/items/{id}/matches/{matchId}/not-mine`, for the lost report's owner only;
+  - the shared candidate rule leaves out ruled-out pairs. Owner suggestions, finder suggestions, the text fallback and the alert job all use that rule, so all four pick it up from one place.
+- **Android:** a "Not mine" button on each card under "Possible matches", on your own lost report. The card goes at once, and a "Hidden … Undo" line appears below. If the request fails, the card comes back with the error.
+- **Tests:**
+  - backend: 4 new, 158 in all. They cover both sides, the fallback, who may say it, and "never alerted";
+  - Android: 5 new, 84 in all.
+- The plan's data-model table now shows `match_alerts` and `not_mine` in place of the sketched `match_suggestions`.
+
+**Decided (small; the rest is in 0031):**
+- **Hide the card before the server answers.** The tap should feel instant; a failure puts it back.
+- **Undo is an inline line, not a snackbar.** The detail screen has no snackbar host, and the line also explains the effect ("You won't be alerted about it").
+- **Staff get 403.** They can see an owner's matches, but whether something is yours isn't theirs to say.
+
+**Review before committing, fixed:**
+- **Undo could lose to the "Not mine" it undoes.** The two requests went out side by side, so a quick Undo could reach the server first, and the match would end up hidden for good while the screen showed it back. Undo now waits for the "Not mine" request (`notMineJob?.join()`). The new test fails without that line; I checked.
+- **A failed "Not mine" cleared the undo line even when it showed a different match,** one hidden after it. It now clears it only if it's still about the failed one.
+- **The precision query divided by zero before the first alert.** It now uses `NULLIF(count(*), 0)`. Checked on a throwaway Postgres: NULL when empty, 1/3 for 3 pushed alerts with one marked "Not mine", ignoring an unpushed pair.
+- Indentation of the new `MatchSection(...)` call.
+
+**Broke / stuck:**
+- **Android test names with quote marks** (`` `"Not mine" hides ...` ``) failed to compile on Windows. Kotlin names the class for a lambda inside a test after the test, and Windows file names can't contain `"`. I took the quotes out of the test names on both sides.
+
+**Learned:**
+- **Put a rule in the one shared query, not in each caller.** Adding `NOT EXISTS (... not_mine ...)` to `candidates` covered four code paths at once, and a test for each confirms it.
+- **Idempotent on the server doesn't mean order-free on the client.** PUT then DELETE is safe to repeat, but sent at the same time they can arrive in the wrong order. The client has to keep them in sequence.
+- **PUT and DELETE on a "fact" path are idempotent by design.** A retried request can't double-count, and there's no id to keep track of.
+
+**Next:**
+- Push, PR, merge after CI.
+- The final held-back test-split table: I'll ask before running `--final`.
+- Phone test: post a lost report and a matching found item from another account; see the push; tap "Not mine"; undo.
+- The Phase 4 review.
+
+---
+
 ## 2026-12-06 · Phase 4: match alerts
 
 **Did:**

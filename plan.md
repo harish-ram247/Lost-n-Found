@@ -112,7 +112,8 @@ Pin exact versions when Phase 0 starts and check each project's current document
 | `users` | id, firebase_uid, email, display_name, role (MEMBER/STAFF/ADMIN) |
 | `device_tokens` | user_id, fcm_token, updated_at |
 | `notifications` | id, user_id, type, item_id, created_at, attempts, next_attempt_at, sent_at, read_at |
-| `match_suggestions` | lost_item_id, found_item_id, score, model_name, tier (STRONG/POSSIBLE), alerted_at, feedback (NOT_MINE) |
+| `match_alerts` | lost_item_id, found_item_id, model_name, score, notified, created_at; strong pairs only, suggestions are worked out per request ([0030](docs/decisions/0030-match-alerts.md)) |
+| `not_mine` | lost_item_id, found_item_id, created_at ([0031](docs/decisions/0031-not-mine.md)) |
 | `places` | id, name, building, latitude, longitude |
 | `items` | id, type (LOST/FOUND), reporter_id, title, description, category, attributes (JSONB), place_id, event_time, custody (WITH_FINDER/AT_DESK), status, expires_at |
 | `item_photos` | id, item_id, position (0–2), width, height; files named by id ([0013](docs/decisions/0013-photo-storage-and-access.md)) |
@@ -221,7 +222,7 @@ In this order:
 5. Show the top suggestions in the app. *(Done: `GET /api/items/{id}/matches` for the poster and staff, and "Possible matches" on your own item; falls back to full-text search while an item has no vector. [0028](docs/decisions/0028-match-suggestions.md).)*
 6. Choose the alert cut-off from precision and recall on the test set (aim for about 70% precision). *(Done on the dev split, to keep test untouched: hybrid score 0.85, precision 0.87 and recall 0.88 per alert; 0.80 just reached 70%. [0029](docs/decisions/0029-alert-threshold.md).)*
 7. Two tiers: strong matches send a notification; possible matches appear only in the app. Cap alerts per lost report per day. *(Done: a job checks each newly embedded item once and pushes strong pairs to the lost report's owner through the outbox, at most 3 a day per report, never twice per pair; every strong pair is kept in `match_alerts`. [0030](docs/decisions/0030-match-alerts.md).)*
-8. "Not mine" button to record wrong matches.
+8. "Not mine" button to record wrong matches. *(Done: the lost report's owner rules a found item out; the pair leaves both sides' suggestions and is never alerted, with an undo while the screen is open. [0031](docs/decisions/0031-not-mine.md).)*
 
 - [ ] Report recall@k, MRR and response time for each method.
 - [ ] Report how many alerts at the chosen threshold point to a true match.
