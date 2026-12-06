@@ -7,7 +7,7 @@ import yaml
 
 from eval.dataset import TIME_SLACK
 from eval.hybrid import CHOSEN, Features, Weights
-from eval.threshold import ALERT_THRESHOLD, Point, choose, curve
+from eval.threshold import ALERT_THRESHOLD, Point, choose, curve, main
 
 TEXT_ONLY = Weights(0, 0, 0, 24)
 
@@ -46,3 +46,8 @@ def test_the_backend_runs_the_weights_and_cut_off_chosen_here():
     assert matching["time-slack"] == f"PT{TIME_SLACK.total_seconds() / 3600:g}H"
     assert CHOSEN.category == 0  # the backend has no category bonus at all
     assert matching["alert-threshold"] == ALERT_THRESHOLD
+
+
+def test_the_test_split_needs_final(capsys):
+    assert main(["--split", "test"]) == 2
+    assert "held back" in capsys.readouterr().err

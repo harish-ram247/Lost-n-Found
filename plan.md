@@ -224,8 +224,8 @@ In this order:
 7. Two tiers: strong matches send a notification; possible matches appear only in the app. Cap alerts per lost report per day. *(Done: a job checks each newly embedded item once and pushes strong pairs to the lost report's owner through the outbox, at most 3 a day per report, never twice per pair; every strong pair is kept in `match_alerts`. [0030](docs/decisions/0030-match-alerts.md).)*
 8. "Not mine" button to record wrong matches. *(Done: the lost report's owner rules a found item out; the pair leaves both sides' suggestions and is never alerted, with an undo while the screen is open. [0031](docs/decisions/0031-not-mine.md).)*
 
-- [ ] Report recall@k, MRR and response time for each method.
-- [ ] Report how many alerts at the chosen threshold point to a true match.
+- [x] Report recall@k, MRR and response time for each method. *(Held-back split, run once: hybrid MRR 0.978 against 0.892 for its text-only part and 0.882 for the full-text baseline. [Results](docs/matching-results.md).)*
+- [x] Report how many alerts at the chosen threshold point to a true match. *(31 of 35 at 0.85 on the held-back split: precision 0.89, recall 0.91; worst case 0.84. [Results](docs/matching-results.md).)*
 - [x] If the embedding service is down, posting still works and search falls back to the baseline. *(Done: posting never waits for the service ([0026](docs/decisions/0026-embedding-pipeline.md)), and suggestions fall back to full-text search ([0028](docs/decisions/0028-match-suggestions.md)).)*
 
 **Done when:** a results table compares the methods on the held-back pairs.

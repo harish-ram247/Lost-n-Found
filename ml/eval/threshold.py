@@ -1,6 +1,7 @@
 """Chooses the alert cut-off for the hybrid score on the dev split (plan.md Phase 4, step 6; decision 0029).
 
-    python -m eval.threshold
+    python -m eval.threshold                       # dev split: where the cut-off was chosen
+    python -m eval.threshold --split test --final  # the held-back split: once, to confirm it
 
 Suggestions in the app ([0028]) are shown whatever their score. A push notification is
 different: it interrupts someone, so it should usually be right. The server will alert the owner
@@ -21,6 +22,8 @@ for a margin on a small synthetic set (decision 0029).
 
 from __future__ import annotations
 
+import argparse
+import sys
 from dataclasses import dataclass
 
 import numpy as np
@@ -93,20 +96,34 @@ def table(points: list[Point]) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--split", choices=sorted(dataset.SPLITS), default="dev")
+    parser.add_argument("--final", action="store_true", help="required to score the held-back test split")
+    args = parser.parse_args(argv)
+    if args.split == "test" and not args.final:
+        print("The test split is held back for the final score. Add --final once tuning is finished.", file=sys.stderr)
+        return 2
+
     s = dataset.load()
     embed = fastembed_model(MODELS["minilm"])
-    queries = [q for q in s.lost if q.split == "dev"]  # pairs and never-found owners
+    queries = [q for q in s.lost if q.split == args.split]  # pairs and never-found owners
     thresholds = np.round(np.arange(0.70, 1.16, 0.05), 2)
 
     fs = features(s, queries, embed)
     points = curve(fs, CHOSEN, thresholds)
-    print(f"Dev split: {sum(q.match is not None for q in queries)} pairs and "
+    print(f"{args.split.capitalize()} split: {sum(q.match is not None for q in queries)} pairs and "
           f"{sum(q.match is None for q in queries)} never-found owners, against {len(s.found)} found items.\n")
     print(table(points))
-    best = choose(points)
-    print(f"\nLowest cut-off with precision >= {TARGET_PRECISION:.0%}: "
-          f"{best.threshold if best else 'none'}. In use: {ALERT_THRESHOLD}.")
+    if args.split == "dev":
+        best = choose(points)
+        print(f"\nLowest cut-off with precision >= {TARGET_PRECISION:.0%}: "
+              f"{best.threshold if best else 'none'}. In use: {ALERT_THRESHOLD}.")
+    else:
+        # Chosen on dev (decision 0029); here it is only measured, never chosen again.
+        [at] = [p for p in points if np.isclose(p.threshold, ALERT_THRESHOLD)]
+        print(f"\nAt the cut-off in use ({ALERT_THRESHOLD}): {at.alerts} alerts, {at.correct} right "
+              f"(precision {at.precision:.2f}), recall {at.recall:.2f}.")
 
     worst = curve(features(crowded(s, embed), queries, embed), CHOSEN, thresholds)
     print("\nWorst case (each distractor moved next to its look-alike):\n")

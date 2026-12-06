@@ -25,6 +25,39 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-06 · Phase 4: the final held-back table
+
+**Did:**
+- Merged "Not mine" into `main` (06e258a) after all three CI jobs passed. Every Phase 4 step is in.
+- New branch `phase-4/final-table`.
+- Gave `eval.threshold` the same `--split test --final` guard as `eval.run`, with a test that the guard holds. I added it *before* running anything, so the test split was opened exactly once, for both tables.
+- With my go-ahead, ran both on the test split, once. The results and what they mean are in [matching-results.md](matching-results.md). Plan checkboxes ticked.
+
+**Results:**
+- **The hybrid score holds:** MRR 0.978 on test against 0.993 on dev. It ranks the true item first for 33 of 34 lost reports.
+- **Alerts at 0.85:** 31 of 35 right on test, so precision 0.89 and recall 0.91. The worst case is 0.84. On dev it was 0.87 and 0.88.
+- **Text alone:**
+  - MiniLM drops to 0.892;
+  - jina (0.956) and the multilingual model (0.951) rise above it;
+  - full-text search holds at 0.882.
+
+**Decided:**
+- **Nothing changes because of these numbers.** That's the rule of a held-back split. The model question goes to the Phase 4 review.
+
+**Broke / stuck:**
+- **Again, a Python heredoc edit turned `"\n"` into real line breaks.** The script stopped on its own check before writing anything, and I redid the edit with the Edit tool.
+- **I first wrote that MiniLM had "beaten or tied" jina on dev.** It hadn't: jina was ahead on dev too (0.949 against 0.923), and 0025 called it a tie. Checking the decision record before publishing the claim caught it.
+
+**Learned:**
+- **A held-back split only helps if you look once.** Adding the guard to the second script *before* the run is what kept it honest.
+- **A reason based on speed can go stale.** 0025 chose MiniLM partly for being 5 to 10 times faster (7 against 40 to 70 ms). In this run, with the models cached, all four take 9 to 17 ms. The earlier gap was probably partly first-run overhead. Measure in the real service before leaning on it.
+
+**Next:**
+- The Phase 4 review, including the model question.
+- The phone test of matches, alerts and "Not mine".
+
+---
+
 ## 2026-12-06 · Phase 4: "Not mine"
 
 **Did:**

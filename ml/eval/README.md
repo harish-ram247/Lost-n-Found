@@ -44,7 +44,8 @@ Another database can be used with `EVAL_DATABASE_URL`. The full-text and embeddi
 isn't running, except in CI, where they fail.
 
 The **test split is held back**. Score it once, after choosing and tuning a method:
-`python -m eval.run --split test --final`.
+`python -m eval.run --split test --final` and `python -m eval.threshold --split test --final`.
+That was done on 2026-12-06; the results are in [docs/matching-results.md](../../docs/matching-results.md).
 
 ## Editing the set
 
