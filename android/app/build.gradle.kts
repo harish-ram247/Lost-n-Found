@@ -37,8 +37,8 @@ android {
         }
         release {
             isMinifyEnabled = false
-            // Set to the real HTTPS address before any release build (Phase 5).
-            buildConfigField("String", "API_BASE_URL", "\"https://api.example.invalid/\"")
+            // The pilot server (decision 0033, docs/deploy.md)
+            buildConfigField("String", "API_BASE_URL", "\"https://lost-n-found.duckdns.org/\"")
         }
     }
 

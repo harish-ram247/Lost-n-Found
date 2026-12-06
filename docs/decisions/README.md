@@ -38,6 +38,9 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0030](0030-match-alerts.md) | Match alerts: a job checks each newly embedded item once, alerts lost-report owners through the outbox, at most 3 a day per report | Accepted | 2026-12-06 |
 | [0031](0031-not-mine.md) | "Not mine": the lost report's owner rules out a pair, which disappears from both sides and is never alerted | Accepted | 2026-12-06 |
 | [0032](0032-keep-minilm-after-measuring-jina.md) | Keep all-MiniLM-L6-v2 after measuring jina in the service and inside the hybrid | Accepted | 2026-12-06 |
+| [0033](0033-hosting-oracle-vm-compose-caddy.md) | Hosting: one Oracle Always Free Arm VM running Docker Compose, with Caddy for HTTPS | Superseded by 0034 | 2026-12-06 |
+| [0034](0034-hosting-azure-students-vm.md) | Hosting: an Azure for Students 1 GB VM, with images built by GitHub Actions | Accepted | 2026-12-06 |
+| [0035](0035-backups.md) | Backups: a nightly pg_dump and photo archive, kept 7 days, pulled to the laptop | Accepted | 2026-12-06 |
 
 ## Rules
 

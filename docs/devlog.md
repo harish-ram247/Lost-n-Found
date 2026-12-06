@@ -25,6 +25,118 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-06 · Phase 5: backups and a practised restore
+
+**Did:**
+- **Azure for Students sign-up is on hold.** The verification form wouldn't submit. The server can wait; backups don't need it.
+- `deploy/backup.sh`: `pg_dump -Fc` first, then a `tar` of the photos. Each file is written as `.part` and renamed when complete. Backups older than 7 days are deleted. Cron runs it at 02:30 India time.
+- `deploy/restore.sh`: asks you to type `RESTORE`, stops the API, runs `pg_restore --clean --single-transaction`, replaces the photos, and starts the API again.
+- **Practised a restore** on a throwaway copy of the production stack:
+  - seeded 2 users, 200 items with 200 vectors, and a photo;
+  - backed up (420 KB database, 296 KB photos);
+  - deleted everything with `down -v`, and the new empty stack showed 0/0/0/0;
+  - restored: 2/200/200, the photo's checksum matched, all 13 migrations recorded, and the API came back healthy.
+- [0035](decisions/0035-backups.md); a runbook section; the plan item ticked.
+
+**Decided (by me):** keep it simple. Standard tools, an `scp` pull to the laptop for the off-site copy, and no cloud upload or encryption for now. The trade-offs are written down in 0035.
+
+**Broke / stuck:**
+- **Git Bash on Windows rewrote `/data` into `C:/Program Files/Git/data`** inside `docker compose exec` arguments. `MSYS_NO_PATHCONV=1` fixed it for the local test; Linux doesn't do this.
+- **That failed run left a half-written `.part` file.** The script now removes those on exit.
+- **Claude Code's safety check blocked `rm -f "$VAR"/*`,** because an empty variable would make it `rm -f /*`. The script's cleanup now uses `"${dir:?}"`, which stops with an error if the variable is empty.
+
+**Learned:**
+- **An untested backup is only a hope.** The restore is what proves it works.
+- **Order matters across two stores:** dump the database first, so every photo it refers to is still on disk when the folder is copied.
+- **RPO and RTO:** how much data you can lose (here, up to a day), and how long recovery takes (here, about an hour).
+
+**Next:**
+- Retry Azure for Students when I can, or load-test with k6 in the meantime.
+
+---
+
+## 2026-12-06 · Phase 5: deployment setup
+
+**Did:**
+- New branch `phase-5/deploy`.
+- **Measured the stack before choosing a host:** API 419 MiB at idle (no heap limit), ML 198 MiB, database 50 MiB. About 670 MB, with jobs that must never sleep.
+- **Checked free tiers as they stand today:**
+  - Oracle Always Free's Arm allowance was halved in mid-2026, to 2 OCPUs and 12 GB;
+  - DigitalOcean's student credit ended in August 2026;
+  - Render and Koyeb free services have 512 MB and sleep when idle.
+- [0033](decisions/0033-hosting-oracle-vm-compose-caddy.md): one Oracle Always Free Arm VM, Docker Compose, Caddy for HTTPS, and a DuckDNS name (superseded the same day, see below).
+- `deploy/compose.yml`, `deploy/Caddyfile`, `deploy/.env.example`, and the runbook [docs/deploy.md](deploy.md).
+- **Smoke-tested the production stack on the laptop,** with `DOMAIN=localhost`, so Caddy used its own local certificate:
+  - HTTPS health check UP, and HTTP redirects to HTTPS (308);
+  - Swagger off;
+  - only Caddy publishes ports;
+  - heap capped at 616 MiB (60% of the 1 GB limit), and the API idles at 290 MiB.
+
+**Decided (by me):**
+- **Oracle Always Free** over Azure for Students (1 GB, 12 months), sleeping free tiers, and a paid VPS.
+- **A free DuckDNS subdomain** over buying a domain.
+
+**Learned:**
+- **Measure before choosing a host.** The 670 MB figure ruled out every 512 MB free tier at once.
+- **A container's memory limit is what Java should size its heap from.** Without a limit, the JVM sizes it from the whole machine.
+- **Docker keeps container logs forever by default,** which can fill a small disk; the production file caps them.
+
+**Then, Oracle fell through:**
+- **DuckDNS:** got `lost-n-found.duckdns.org`. The release build and `deploy/.env.example` now use it.
+- **Oracle sign-up needs a credit card,** and I can't add one. AWS needs a card too.
+- [0034](decisions/0034-hosting-azure-students-vm.md) replaces 0033: **Azure for Students,** verified with the college email, no card. Its free VM has 1 GB.
+- **Measured whether 1 GB is enough** before choosing it:
+  - per-service limits (API 512 MiB with heap at 50%, ML 320, DB 256 with `shared_buffers` 64 MB, Caddy 64);
+  - then 200 items inserted at once, all embedded and checked for alerts in about 15 s;
+  - peak about 566 MiB in total, with no out-of-memory kills and no restarts.
+- **The VM can't build the images,** because Gradle needs more than 1 GB. So `.github/workflows/images.yml` builds them after CI passes on `main` and pushes them to GHCR. The VM only pulls.
+- Rewrote [docs/deploy.md](deploy.md) for Azure: swap file, pulling images, rolling back by commit tag.
+
+**Learned (more):**
+- **Check sign-up requirements before writing the plan around a provider.** "Free" can still mean "needs a card".
+- **A smaller machine changes how you deploy, not only how you run.** At 1 GB, building moved to CI, and the VM became a place that only runs images.
+
+**Next:**
+- Sign up for Azure for Students and create the VM, then follow the runbook.
+- Merge to `main` so the Images workflow publishes the images, then make the two packages public.
+- Backups and one practised restore.
+
+---
+
+## 2026-12-06 · Phase 4: phone test of match alerts and "Not mine"
+
+**Did:**
+- Ran the stack from `main` (b7ef0f8) and installed the debug app on my phone over USB, with `adb reverse tcp:8080 tcp:8080`.
+- **Lost report on the phone,** from my main account: "Pen", "I lost my gel pen", Other, place note "105 lab".
+- **Before posting the found item,** I checked its text against the lost report with the ML service's `/embed`. Cosine 0.82, plus about 0.196 for being found 30 minutes later, so about 1.01: above the 0.85 cut-off.
+- **Found item from a second account** through Swagger UI: "Pen", "Found a gel pen in 105 lab", 30 minutes after the lost time.
+- **What happened:**
+  - the alert job checked the found item's vector about 3 seconds after it was stored;
+  - `match_alerts` got the pair with score 1.014, notified;
+  - the push "Possible match" was sent 13 seconds after the post, and arrived on the phone;
+  - the lost report showed the found Pen under "Possible matches";
+  - **Not mine** hid it, and the row is in `not_mine`.
+
+**Broke / stuck:**
+- **My first token was for the phone's own account.** I checked before posting: an item matched against its own author's report isn't a real test of who gets alerted.
+- **My first "Not mine" never reached the server,** yet everything looked right on screen. I had been on the *found* item's page, which has no "Not mine". The database showed no inserts in `not_mine`, which gave it away. Done again on the lost report, it worked.
+- Swagger's request box didn't take a pasted JSON object from the browser tool; typing it in did.
+
+**Learned:**
+- **Check the database, not the screen.** The app hides a card before the server answers (an optimistic update), so the screen alone can't prove a write happened. `pg_stat_user_tables` (`n_tup_ins`, `n_tup_del`) shows whether a table was written at all, even without request logs.
+- **Tapping a push opens the home feed,** not the item; only the in-app bell list opens the lost report. Taking the push straight to the report would be a small improvement.
+- **Predict the score before the test.** Checking the cosine first meant a missing alert would have pointed to a bug, not to a weak pair.
+
+**Not checked on the phone:**
+- **Undo against the server:** I skipped it in the final run. The unit tests cover it, including the race with a slow "Not mine".
+- The daily cap of 3 alerts per report.
+
+**Next:**
+- Phase 2's two-phone browse test and Phase 3's moderation test are still open.
+- Phase 1 (interviews), then Phase 5 (deploy and pilot).
+
+---
+
 ## 2026-12-06 · Phase 4 follow-up: MiniLM against jina in the ML service
 
 **Did:**

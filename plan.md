@@ -236,7 +236,7 @@ Embeddings may not beat keyword search on short text such as "black wallet". Rep
 ### Phase 5: Deploy and pilot (weeks 18–20)
 
 - [ ] Deploy with HTTPS and secrets outside the code. Check current free-tier limits first.
-- [ ] Automated database backup, and one practised restore.
+- [x] Automated database backup, and one practised restore. *(Nightly `pg_dump` and photo archive, kept 7 days and pulled to the laptop; restore practised on a throwaway copy of the production stack. [0035](docs/decisions/0035-backups.md).)*
 - [ ] Load-test the feed and matching endpoints with k6.
 - [ ] Get the app to pilot users through a Play Store testing track (or an APK if that isn't ready).
 - [ ] Pilot with real students; track the Phase 1 measures.

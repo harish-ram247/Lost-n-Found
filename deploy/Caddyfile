@@ -1,0 +1,6 @@
+# Caddy gets a Let's Encrypt certificate for DOMAIN on its own and renews it before it expires
+# (decision 0033). Plain HTTP requests are redirected to HTTPS.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:8080
+}

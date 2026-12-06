@@ -61,6 +61,10 @@ cd android && ./gradlew testDebugUnitTest assembleDebug
 
 Sign up with an email on the allowed domain, open the verification link, then tap "I've verified my email".
 
+## Deploy
+
+The pilot server runs the same stack on one VM, behind Caddy for HTTPS: see [docs/deploy.md](docs/deploy.md) and [`deploy/`](deploy/).
+
 ## Licence
 
 [MIT](LICENSE)

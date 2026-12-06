@@ -1,0 +1,100 @@
+# Production stack for the pilot server (decisions 0033, 0034). Run from this folder on the VM:
+#   docker compose pull && docker compose up -d
+# Differs from the development docker-compose.yml in the repository root:
+#   - Caddy is the only service with open ports (80 and 443); it gets the HTTPS certificate.
+#   - The database, ML service and API publish no ports: only containers on this network reach them.
+#   - Every service restarts after a crash or a reboot, and its memory and logs are capped,
+#     to fit a 1 GB VM (limits measured in decision 0034; change them in .env).
+#   - Swagger UI is off.
+# Secrets come from deploy/.env and ../secrets/, which exist only on the server.
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    # Docker keeps logs forever by default; cap them at 3 files of 10 MB per container
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  caddy:
+    <<: *common
+    image: caddy:2
+    mem_limit: 64m
+    ports:
+      - "80:80"     # needed for the certificate challenge and to redirect to HTTPS
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and keys: kept so a restart doesn't ask Let's Encrypt again
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+
+  db:
+    <<: *common
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_DB: lostnfound
+      POSTGRES_USER: lostnfound
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+    # Smaller shared buffers than the default 128 MB, for a 1 GB VM (decision 0034)
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30"]
+    volumes:
+      - db-data:/var/lib/postgresql
+    mem_limit: ${DB_MEM:-256m}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lostnfound -d lostnfound"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ml:
+    <<: *common
+    # Built and published by .github/workflows/images.yml after CI passes (decision 0034).
+    # `build` is only for trying this file on a laptop: docker compose up -d --build
+    image: ghcr.io/harish-ram247/lostnfound-ml:${IMAGE_TAG:-latest}
+    build: ../ml
+    environment:
+      # One thread per core the VM really has (decision 0032's results): ONNX Runtime
+      # otherwise sizes its thread pool from what it can see, not what it may use.
+      EMBEDDING_THREADS: ${EMBEDDING_THREADS:-2}
+    mem_limit: ${ML_MEM:-320m}
+
+  api:
+    <<: *common
+    image: ghcr.io/harish-ram247/lostnfound-api:${IMAGE_TAG:-latest}
+    build: ../backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/lostnfound
+      DB_USER: lostnfound
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ML_BASE_URL: http://ml:8000
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Set FIREBASE_PROJECT_ID in deploy/.env}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:?Set ALLOWED_EMAIL_DOMAINS in deploy/.env}
+      PHOTOS_DIR: /data/photos
+      API_DOCS_ENABLED: "false"
+      FCM_CREDENTIALS_FILE: /run/secrets/lostnfound/fcm-service-account.json
+      # Java sizes its heap from the memory it sees. With the limit below, the heap may use
+      # half, and the rest is left for threads, class data and buffers.
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+    volumes:
+      - photos:/data/photos
+      - ../secrets:/run/secrets/lostnfound:ro
+    mem_limit: ${API_MEM:-512m}
+    depends_on:
+      db:
+        condition: service_healthy
+      ml:
+        condition: service_started
+
+volumes:
+  db-data:
+  photos:
+  caddy-data:
+  caddy-config:
