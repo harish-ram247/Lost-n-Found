@@ -35,6 +35,7 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0027](0027-hybrid-score.md) | Hybrid score: embedding similarity plus place and time bonuses, weights tuned on dev, no category bonus | Accepted | 2026-12-05 |
 | [0028](0028-match-suggestions.md) | Match suggestions: the poster sees the top 5 on their own item, hybrid when it has a vector, words otherwise | Accepted | 2026-12-05 |
 | [0029](0029-alert-threshold.md) | Alert cut-off: a hybrid score of 0.85, measured per alert, with a margin above the plan's 70% precision | Accepted | 2026-12-05 |
+| [0030](0030-match-alerts.md) | Match alerts: a job checks each newly embedded item once, alerts lost-report owners through the outbox, at most 3 a day per report | Accepted | 2026-12-06 |
 
 ## Rules
 

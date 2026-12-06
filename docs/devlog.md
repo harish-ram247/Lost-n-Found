@@ -25,6 +25,63 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-06 · Phase 4: match alerts
+
+**Did:**
+- New branch `phase-4/match-alerts`, built on `phase-4/alert-threshold` (ebb0324, not merged yet: no PR). Recorded [0030](decisions/0030-match-alerts.md).
+- **V12:**
+  - `item_embeddings.alerts_checked_at`, with every existing vector marked checked;
+  - the `match_alerts` table, one row per strong (lost, found) pair;
+  - `MATCH_FOUND` allowed as a notification type.
+- **`MatchAlertJob`,** every 5 s. Each newly embedded item is checked once, in its own transaction:
+  1. mark it checked;
+  2. score its top 20 candidates with the suggestions query;
+  3. for each pair at 0.85 or more:
+     - lock the lost report;
+     - count its pushes in the last 24 h;
+     - record the pair;
+     - queue a push for the owner if under 3.
+- 9 new tests in `MatchAlertTests`, against real PostgreSQL:
+  - who is told;
+  - either posting order;
+  - once per pair, even when both items are checked in one run;
+  - each vector checked once;
+  - the cap, and the cap being per report;
+  - the 24-hour window;
+  - closed or hidden reports;
+  - a found item no longer open;
+  - a failure while queueing the push rolls back the whole check, and the next run alerts. A temporary CHECK constraint makes the insert really fail, with no mocks.
+- **Review before committing, fixed:**
+  - Lost reports are now locked in id order, so two concurrent checks can't deadlock.
+  - The candidates checked get their own setting, `alert-candidates` (20), instead of borrowing the app's `max-limit`.
+- **Review, left as is:** an item that always fails is retried every 5 s forever. Unlikely at this scale; the outbox's give-up-after-N pattern is the fix if it ever happens.
+- Backend: 154 tests pass.
+
+**Decided (small; the rest is in 0030):**
+- **Only lost-report owners are alerted,** whichever item came second. Finders don't need a push about a stranger's loss.
+- **Pairs over the cap are recorded but never pushed later.** A push about a two-day-old match would be stale, and it's in the app anyway.
+- **No grouping as with claims ([0021](decisions/0021-grouped-claim-alerts.md)).** Each alert points at one found item. The cap already bounds the noise.
+- **One batch per run.** A failing item stays unchecked and is retried next run. Looping would pick it straight back up.
+- **The app needs no change.** It keeps notification types as text and opens `data.itemId`, which is the lost report with its "Possible matches".
+
+**Broke / stuck:**
+- **Docker Desktop had stopped,** so every API test failed with "Could not find a valid Docker environment". `docker desktop start` fixed it.
+- **Kotlin's `query(UUID::class.java).list()` comes back as `List<UUID?>`,** which doesn't fit `List<UUID>`. Mapping the row by hand gives a non-null type.
+
+**Learned:**
+- **An `UPDATE ... WHERE alerts_checked_at IS NULL` can be a claim ticket.** Of two servers, only one changes the row. The other waits for its commit, then finds nothing to change. No separate lock table is needed.
+- **A count-then-insert limit is a race.** Two transactions can both count 2 and both insert a 3rd. `SELECT ... FOR UPDATE` on the parent row makes them take turns.
+- **A migration that adds a trigger condition must think about the rows already there.** Without marking old vectors checked, deploying would have alerted for every old pair at once.
+- **Deadlocks come from taking the same locks in different orders.** Sorting before locking removes them, and costs nothing here.
+- **A foreign key with `ON DELETE CASCADE` needs an index on the child column.** Without one, deleting a found item scans all of `match_alerts`.
+
+**Next:**
+- Open the PRs for `phase-4/alert-threshold`, then this branch, and merge after CI.
+- Check alerts end to end on the phone: post a lost report, post a matching found item from another account, see the push.
+- Step 8: "Not mine".
+
+---
+
 ## 2026-12-05 · Phase 4: the alert cut-off
 
 **Did:**

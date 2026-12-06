@@ -220,7 +220,7 @@ In this order:
 4. Hybrid score combining text similarity, category, place distance and time gap. *(Done in the harness: MiniLM similarity + place and time bonuses, dev MRR 0.993 against 0.923; category adds nothing and is left out. The set probably flatters time: a worst case gives 0.971. [0027](docs/decisions/0027-hybrid-score.md). Into the backend with step 5.)*
 5. Show the top suggestions in the app. *(Done: `GET /api/items/{id}/matches` for the poster and staff, and "Possible matches" on your own item; falls back to full-text search while an item has no vector. [0028](docs/decisions/0028-match-suggestions.md).)*
 6. Choose the alert cut-off from precision and recall on the test set (aim for about 70% precision). *(Done on the dev split, to keep test untouched: hybrid score 0.85, precision 0.87 and recall 0.88 per alert; 0.80 just reached 70%. [0029](docs/decisions/0029-alert-threshold.md).)*
-7. Two tiers: strong matches send a notification; possible matches appear only in the app. Cap alerts per lost report per day.
+7. Two tiers: strong matches send a notification; possible matches appear only in the app. Cap alerts per lost report per day. *(Done: a job checks each newly embedded item once and pushes strong pairs to the lost report's owner through the outbox, at most 3 a day per report, never twice per pair; every strong pair is kept in `match_alerts`. [0030](docs/decisions/0030-match-alerts.md).)*
 8. "Not mine" button to record wrong matches.
 
 - [ ] Report recall@k, MRR and response time for each method.

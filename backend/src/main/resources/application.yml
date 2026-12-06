@@ -83,6 +83,11 @@ app:
     # A hybrid score at or above this is a strong match, worth a push alert (decision 0029).
     # Chosen with python -m eval.threshold; equal to ALERT_THRESHOLD in ml/eval/threshold.py.
     alert-threshold: 0.85
+    # Strong matches are pushed to the lost report's owner, at most this many per report a day;
+    # the rest only appear in the app (decision 0030).
+    alerts-per-day: 3
+    alert-candidates: 20    # a new item's best candidates checked against the cut-off
+    alert-poll-delay: PT5S
     default-limit: 5
     max-limit: 20
   rate-limits:

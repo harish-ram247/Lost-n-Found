@@ -40,6 +40,15 @@ data class MatchingProperties(
      * Below it, a match only appears in the app. Must equal ALERT_THRESHOLD in ml/eval/threshold.py.
      */
     val alertThreshold: Double = 0.85,
+    /** Pushes per lost report in any 24 hours; strong matches beyond it only appear in the app (decision 0030). */
+    val alertsPerDay: Int = 3,
+    /**
+     * How many of a new item's best candidates are checked against the cut-off. Separate from
+     * [maxLimit], which is what the app may ask for, so changing one doesn't change the other.
+     */
+    val alertCandidates: Int = 20,
+    /** How often the alert job looks for newly embedded items. */
+    val alertPollDelay: Duration = Duration.ofSeconds(5),
     val defaultLimit: Int = 5,
     val maxLimit: Int = 20,
 )
