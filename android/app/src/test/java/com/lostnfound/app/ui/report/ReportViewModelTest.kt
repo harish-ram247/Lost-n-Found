@@ -3,6 +3,7 @@ package com.lostnfound.app.ui.report
 import com.lostnfound.app.data.Category
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemType
+import com.lostnfound.app.data.Place
 import com.lostnfound.app.testing.FakeItemRepository
 import com.lostnfound.app.testing.FakeProfileRepository
 import com.lostnfound.app.testing.MainDispatcherRule
@@ -46,6 +47,52 @@ class ReportViewModelTest {
         vm.setDescription("Milton, dented lid")
         vm.setCategory(Category.BOTTLE)
         vm.setPlaceNote("Canteen")
+    }
+
+    @Test
+    fun `sends the picked place, with the note as optional detail`() = runTest(main.dispatcher) {
+        repo.placeList = listOf(Place("p-lib", "Main library"), Place("p-lab", "CSE lab"))
+        vm // created on first use; its loading runs on the next advance
+        advanceUntilIdle()
+        assertEquals("places load when the form opens", 2, vm.form.value.places.size)
+
+        vm.setTitle("Blue water bottle")
+        vm.setDescription("Milton, dented lid")
+        vm.setCategory(Category.BOTTLE)
+        vm.setPlace("p-lab")
+        vm.submit(); advanceUntilIdle()
+
+        val sent = repo.created.single()
+        assertEquals("p-lab", sent.placeId)
+        assertNull("a blank note isn't sent", sent.placeNote)
+    }
+
+    @Test
+    fun `needs a picked place or a note, and not-in-the-list clears the place`() = runTest(main.dispatcher) {
+        repo.placeList = listOf(Place("p-lib", "Main library"))
+        vm.setTitle("Blue water bottle")
+        vm.setDescription("Milton, dented lid")
+        vm.setCategory(Category.BOTTLE)
+        vm.setPlace("p-lib")
+        vm.setPlace(null)
+        vm.submit(); advanceUntilIdle()
+        assertTrue(repo.created.isEmpty())
+        assertEquals("Pick where it was lost, or describe the place.", vm.form.value.error)
+
+        vm.setPlaceNote("Bench outside B block")
+        vm.submit(); advanceUntilIdle()
+        assertNull(repo.created.single().placeId)
+        assertEquals("Bench outside B block", repo.created.single().placeNote)
+    }
+
+    @Test
+    fun `if places can't load, the form still works with the note alone`() = runTest(main.dispatcher) {
+        repo.failPlaces = true
+        fillValidLostForm()
+        vm.submit(); advanceUntilIdle()
+        assertTrue(vm.form.value.places.isEmpty())
+        assertNull(vm.form.value.error)
+        assertEquals("Canteen", repo.created.single().placeNote)
     }
 
     @Test

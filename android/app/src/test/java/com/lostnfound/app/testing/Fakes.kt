@@ -18,6 +18,7 @@ import com.lostnfound.app.data.ClaimRepository
 import com.lostnfound.app.data.ClaimStatus
 import com.lostnfound.app.data.ItemClaims
 import com.lostnfound.app.data.CreateItemRequest
+import com.lostnfound.app.data.Place
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.Item
 import com.lostnfound.app.data.ItemPage
@@ -138,6 +139,14 @@ class FakeItemRepository(var all: List<Item> = emptyList(), private val pageSize
         failNotMine?.let { failNotMine = null; throw it }
         if (notMine && matchId == failNotMineOf) throw IOException("offline")
         notMineCalls += Triple(id, matchId, notMine)
+    }
+
+    var placeList: List<Place> = emptyList()
+    var failPlaces = false
+
+    override suspend fun places(): List<Place> {
+        if (failPlaces) throw java.io.IOException("offline")
+        return placeList
     }
 
     override suspend fun create(request: CreateItemRequest): Item {

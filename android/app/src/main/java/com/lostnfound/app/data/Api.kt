@@ -39,6 +39,10 @@ enum class Custody(val label: String) {
 @Serializable
 data class PlaceRef(val id: String, val name: String)
 
+/** A campus place for the report form's picker (GET /api/places). */
+@Serializable
+data class Place(val id: String, val name: String, val building: String? = null)
+
 /** The server allows three photos per item (decision 0013). */
 const val MAX_PHOTOS = 3
 
@@ -95,7 +99,9 @@ data class CreateItemRequest(
     val title: String,
     val description: String,
     val category: Category,
-    val placeNote: String,
+    /** A campus place from the list; the place note adds detail or stands in when none fits. */
+    val placeId: String? = null,
+    val placeNote: String? = null,
     val eventTime: String,
     val custody: Custody? = null,
     val claimQuestion: String? = null,
@@ -247,6 +253,9 @@ interface LostnFoundApi {
 
     @GET("api/items/{id}")
     suspend fun item(@Path("id") id: String): Item
+
+    @GET("api/places")
+    suspend fun places(): List<Place>
 
     @POST("api/items")
     suspend fun create(@Body request: CreateItemRequest): Item

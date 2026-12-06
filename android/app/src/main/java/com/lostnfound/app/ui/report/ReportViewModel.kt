@@ -8,6 +8,7 @@ import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemRepository
 import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.data.MAX_PHOTOS
+import com.lostnfound.app.data.Place
 import com.lostnfound.app.data.PhotoUploader
 import com.lostnfound.app.data.ProfileRepository
 import com.lostnfound.app.data.isStaff
@@ -30,6 +31,11 @@ data class ReportForm(
     val title: String = "",
     val description: String = "",
     val category: Category? = null,
+    /** Campus places for the picker, loaded when the form opens. Empty: only the note is shown. */
+    val places: List<Place> = emptyList(),
+    /** The picked campus place. The matching score adds a bonus for the same place (decision 0027). */
+    val placeId: String? = null,
+    /** Optional detail ("room 203, back row"), or the whole place when none in the list fits. */
     val placeNote: String = "",
     /** The day it was lost or found, in the phone's time zone. */
     val date: LocalDate,
@@ -65,6 +71,16 @@ class ReportViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            // Without the list the form still works: the note alone is enough for the server.
+            try {
+                val places = repo.places()
+                _form.update { it.copy(places = places) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+        viewModelScope.launch {
             if (profile.isStaff()) {
                 // Staff mostly post items handed in at the desk, so that's the default.
                 _form.update { it.copy(staff = true, custody = if (it.type == ItemType.FOUND) Custody.AT_DESK else null) }
@@ -82,6 +98,8 @@ class ReportViewModel @Inject constructor(
     fun setTitle(v: String) = _form.update { it.copy(title = v.take(MAX_TITLE), error = null) }
     fun setDescription(v: String) = _form.update { it.copy(description = v.take(MAX_DESCRIPTION), error = null) }
     fun setCategory(v: Category) = _form.update { it.copy(category = v, error = null) }
+    /** null: "not in the list", so the note says where. */
+    fun setPlace(id: String?) = _form.update { it.copy(placeId = id, error = null) }
     fun setPlaceNote(v: String) = _form.update { it.copy(placeNote = v.take(MAX_PLACE), error = null) }
     fun setDate(v: LocalDate) = _form.update { it.copy(date = v, error = null) }
     fun setClaimQuestion(v: String) = _form.update { it.copy(claimQuestion = v.take(MAX_QUESTION), error = null) }
@@ -111,7 +129,8 @@ class ReportViewModel @Inject constructor(
                         title = f.title.trim(),
                         description = f.description.trim(),
                         category = f.category!!,
-                        placeNote = f.placeNote.trim(),
+                        placeId = f.placeId,
+                        placeNote = f.placeNote.trim().ifEmpty { null },
                         eventTime = eventTime(f.date).toString(),
                         custody = when {
                             f.type == ItemType.LOST -> null
@@ -148,7 +167,8 @@ class ReportViewModel @Inject constructor(
         f.title.trim().length < 3 -> "Give it a short title (at least 3 characters)."
         f.description.isBlank() -> "Add a description: colour, brand, marks, what's inside."
         f.category == null -> "Pick a category."
-        f.placeNote.isBlank() -> "Say where it was ${if (f.type == ItemType.LOST) "lost" else "found"}."
+        f.placeId == null && f.placeNote.isBlank() ->
+            "Pick where it was ${if (f.type == ItemType.LOST) "lost" else "found"}, or describe the place."
         f.date.isAfter(today) -> "The date can't be in the future."
         f.date.isBefore(today.minusDays(MAX_DAYS_BACK)) -> "Only items from the last $MAX_DAYS_BACK days can be reported."
         f.type == ItemType.FOUND && f.staff && f.custody == null -> "Say who has the item now."

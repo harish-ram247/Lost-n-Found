@@ -17,6 +17,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -48,6 +53,7 @@ import com.lostnfound.app.data.Category
 import com.lostnfound.app.data.Custody
 import com.lostnfound.app.data.ItemType
 import com.lostnfound.app.data.MAX_PHOTOS
+import com.lostnfound.app.data.Place
 import com.lostnfound.app.ui.common.PhotoRow
 import com.lostnfound.app.ui.common.PhotoTile
 import com.lostnfound.app.ui.common.rememberPhotoPicker
@@ -151,11 +157,16 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit, onCreated: (String) ->
                 }
             }
 
+            val where = if (form.type == ItemType.LOST) "Where did you lose it?" else "Where did you find it?"
+            if (form.places.isNotEmpty()) {
+                PlacePicker(form.places, form.placeId, label = where, onPick = vm::setPlace)
+            }
             OutlinedTextField(
                 value = form.placeNote,
                 onValueChange = vm::setPlaceNote,
-                label = { Text(if (form.type == ItemType.LOST) "Where did you lose it?" else "Where did you find it?") },
-                placeholder = { Text("Library, 2nd floor reading room") },
+                // With a place picked, the note is extra detail; without one, it's the place itself.
+                label = { Text(if (form.places.isNotEmpty() && form.placeId != null) "More detail (optional)" else if (form.places.isNotEmpty()) "Or describe the place" else where) },
+                placeholder = { Text(if (form.placeId != null) "Room 203, back row" else "Library, 2nd floor reading room") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -239,4 +250,30 @@ private fun DateDialog(initial: LocalDate, today: LocalDate, onPick: (LocalDate)
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     ) { DatePicker(state) }
+}
+
+/** A dropdown of campus places. The last option, "Not in the list", clears the choice. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlacePicker(places: List<Place>, selectedId: String?, label: String, onPick: (String?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val selected = places.firstOrNull { it.id == selectedId }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = selected?.name ?: "",
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            placeholder = { Text("Pick a place") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            singleLine = true,
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            places.forEach { place ->
+                DropdownMenuItem(text = { Text(place.name) }, onClick = { onPick(place.id); expanded = false })
+            }
+            DropdownMenuItem(text = { Text("Not in the list") }, onClick = { onPick(null); expanded = false })
+        }
+    }
 }

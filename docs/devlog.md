@@ -25,6 +25,58 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-06 · Phase 5: re-scoped to a showcase, and demo data
+
+**Decided (by me):**
+- **The goal for now is a complete, working showcase** that runs entirely on my side: my laptop, my accounts, nobody else's approval. It should show my idea as built and demonstrated for my college. The college-wide pilot and the Phase 1 interviews come later. The plan's Phase 5 is re-scoped to match.
+- **The live app runs on my laptop for now** (with ngrok for a live link when demoing). The README and a demo video cover the times it's off. An always-on server waits for Azure.
+
+**Did:**
+- `scripts/demo-data.sql` and `demo-data.ps1` load:
+  - 20 campus places (drafts until the real list);
+  - 7 demo students and a security-desk staff member;
+  - 12 found items and 10 lost reports, written the way students post;
+  - 3 claims, one each approved, pending and rejected.
+- Times are relative to now(), so the data always looks recent. Loading again replaces it, and `-Remove` deletes it. Demo users have `demo-` IDs, so they can't sign in and real data is never touched.
+- **After loading, the app's own jobs did the rest:**
+  - 21 vectors (the claimed ID card is excluded);
+  - exactly the 3 planted matches alerted (earphones 1.087, keys 1.066, bottle 1.031);
+  - no accidental matches among the other items;
+  - none for the already-returned ID card.
+- **Phone:**
+  - the feed is full;
+  - a claim on the demo bottle notified its finder;
+  - I posted "Lost my Casio calculator", and the demo's found calculator matched at 0.959, with the push SENT and received.
+
+**Found:**
+- **The Android report form has no place picker.** Only the free-text place note goes to the server.
+- The server has `GET /api/places`, and the hybrid score gives +0.1 for the same place. But items posted from the app never have a `place_id`, so that bonus never applies to them.
+- The calculator matched on text and time alone. The evaluation assumed places are picked from a list, as the plan's design says.
+
+**Learned:**
+- **Seed data should go through the real pipeline,** not around it. The demo items got their vectors and alerts from the same jobs real posts use, so loading it also tested those jobs.
+- **Demo data exposed a missing feature** that the unit tests couldn't: each side was tested on its own, but nothing checked that the app ever sends a place.
+
+**Then, the place picker:**
+- The report form now has a **"Where did you lose/find it?" dropdown** of campus places (`GET /api/places`), with "Not in the list" as the last option. The text note became "More detail (optional)", or the place itself when nothing in the list fits. This matches the server's rule: a place or a note.
+- If the places can't load, the form falls back to the note alone, as before.
+- **3 new view model tests:**
+  - the picked place is sent, and a blank note isn't;
+  - a place or a note is required, and "not in the list" clears the place;
+  - the form still works when places fail to load.
+- Android tests: 87 pass.
+- **Material 3 1.5** made `ExposedDropdownMenu` a top-level extension, so it needs its own import. I found that by listing the library's classes with `javap`, not by guessing.
+- **My first new test failed** because the view model is created lazily: I advanced the test dispatcher before the view model existed, so its loading never ran.
+- **Phone:**
+  - "Lost my boAt earphones", with **Main library** picked from the list;
+  - it matched the demo's found earphones (also in the Main library) at **0.912**, and the push was SENT.
+  - Without the +0.1 same-place bonus it would have been about 0.81, under the 0.85 cut-off, so **no alert**. The missing picker had been silently costing real matches.
+
+**Next:**
+- The ngrok live link and the APK.
+
+---
+
 ## 2026-12-06 · Phase 5: backups and a practised restore
 
 **Did:**
