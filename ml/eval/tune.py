@@ -1,6 +1,7 @@
 """Chooses the hybrid score's weights on the dev split (decision 0027).
 
-    python -m eval.tune
+    python -m eval.tune                    # the model in use
+    python -m eval.tune --model jina_small # another model from eval.embed.MODELS
 
 Tries every combination on a small grid and ranks them by MRR. With 68 dev queries, many
 combinations score almost the same, and the very best one partly fits these particular pairs.
@@ -13,6 +14,7 @@ Only the dev split is used. The test split stays untouched until the final score
 
 from __future__ import annotations
 
+import argparse
 import dataclasses
 import itertools
 from datetime import timedelta
@@ -65,10 +67,16 @@ def crowded(s: dataset.MatchingSet, embed: Embed) -> dataset.MatchingSet:
     return dataclasses.replace(s, found=moved)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--model", choices=sorted(MODELS), default="minilm")
+    args = parser.parse_args(argv)
+
     s = dataset.load()
-    fs = features(s, s.queries("dev"), fastembed_model(MODELS["minilm"]))
+    embed = fastembed_model(MODELS[args.model])
+    fs = features(s, s.queries("dev"), embed)
     grid = all_weights()
+    print(f"Model: {MODELS[args.model]}.")
     results = sorted(((evaluate(fs, w), w) for w in grid), key=lambda r: -r[0][0])
 
     print(f"{len(grid)} combinations on {len(fs)} dev queries. Text only (all weights 0):"
@@ -87,11 +95,11 @@ def main() -> int:
               f" (text only {evaluate(held, Weights(0, 0, 0, 24))[0]:.3f}), {w}")
 
     # Worst case: look-alikes at the same place and hour as the true match.
-    embed = fastembed_model(MODELS["minilm"])
     worst = features(crowded(s, embed), s.queries("dev"), embed)
     text_only = Weights(0, 0, 0, 24)
     print(f"\nWorst case (each distractor moved next to its look-alike): text only MRR"
-          f" {evaluate(worst, text_only)[0]:.3f}, chosen weights {evaluate(worst, CHOSEN)[0]:.3f}")
+          f" {evaluate(worst, text_only)[0]:.3f}, weights in use {evaluate(worst, CHOSEN)[0]:.3f},"
+          f" best weights for this model {evaluate(worst, best(fs, grid))[0]:.3f}")
     return 0
 
 

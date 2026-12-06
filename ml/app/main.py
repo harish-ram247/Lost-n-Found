@@ -8,6 +8,10 @@ Settings (environment variables):
   refuses vectors from a model it wasn't configured for.
 - MODEL_CACHE: where the model files are. The Docker image downloads them at build time, so the
   service starts without network access.
+- EMBEDDING_THREADS: how many threads ONNX Runtime uses. Unset: one per core the machine has,
+  which is wrong in a container limited to fewer CPUs than the host shows. There the extra
+  threads take turns on the allowed CPU and every request slows down several times over. Set it to
+  the CPUs the host actually gives the container.
 """
 
 from __future__ import annotations
@@ -33,10 +37,20 @@ def model_id() -> str:
     return os.environ.get("EMBEDDING_MODEL", DEFAULT_MODEL)
 
 
+def threads() -> int | None:
+    value = os.environ.get("EMBEDDING_THREADS", "").strip()
+    if not value:
+        return None
+    n = int(value)
+    if n < 1:
+        raise ValueError(f"EMBEDDING_THREADS must be at least 1, not {n}")
+    return n
+
+
 def load_model(name: str):
     from fastembed import TextEmbedding  # imported here so /health tests don't load ONNX Runtime
 
-    return TextEmbedding(name, cache_dir=os.environ.get("MODEL_CACHE", str(DEFAULT_CACHE)))
+    return TextEmbedding(name, cache_dir=os.environ.get("MODEL_CACHE", str(DEFAULT_CACHE)), threads=threads())
 
 
 @asynccontextmanager

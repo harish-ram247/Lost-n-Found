@@ -29,6 +29,7 @@ uses the dev split only:
 
 ```powershell
 .venv\Scripts\python -m eval.tune   # grid of weights, a 2-fold overfitting check, and a worst case
+.venv\Scripts\python -m eval.tune --model jina_small   # the same for another model
 ```
 
 If you change a weight, change `CHOSEN` in `hybrid.py` and say why in the dev log.
@@ -39,6 +40,10 @@ on the dev split, including owners whose item was never found.
 
 The backend runs the same numbers from `app.matching` in `backend/src/main/resources/application.yml`.
 `tests/test_eval_threshold.py` fails if the two disagree, so change both in one commit.
+
+To compare models as served (image size, memory, start-up, speed), build an image per model and run
+`python -m eval.bench_service` (see its help; `--one-core` imitates a 1-vCPU host). Results are in
+[docs/matching-results.md](../../docs/matching-results.md).
 
 Another database can be used with `EVAL_DATABASE_URL`. The full-text and embedding tests skip when the database
 isn't running, except in CI, where they fail.

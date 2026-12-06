@@ -25,6 +25,79 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-06 · Phase 4 follow-up: MiniLM against jina in the ML service
+
+**Did:**
+- New branch `phase-4/model-cost`.
+- **The Dockerfile's model is now a build argument,** so another model's image is one `--build-arg` away. The default is unchanged.
+- Built MiniLM and jina images, and measured them with `ml/eval/bench_service.py` (new). Results are in [matching-results.md](matching-results.md#serving-cost-minilm-against-jina-in-the-ml-service).
+- **The ML service takes `EMBEDDING_THREADS`** (unset by default), with a test. Documented in the README.
+
+**Results** (one core, one thread, three runs):
+- MiniLM: 24–26 ms for one text, 415–466 ms for 32, 244 MiB peak.
+- jina: 33–40 ms for one text, 472–666 ms for 32, 327 MiB peak.
+- So jina is 1.1–1.7 times slower and uses 83 MiB more memory, not the 5–10 times slower that 0025 measured.
+
+**Decided:**
+- **Nothing about the model yet.** The speed reason for MiniLM is gone; the costs of switching are not. They're listed in the results.
+
+**Broke / stuck:**
+- **My first 1-CPU numbers were wrong.** `--cpus 1` left 16 visible cores. ONNX Runtime started a thread per core, and one text took 205 ms on both models. Pinning with `--cpuset-cpus` still left Python's `os.cpu_count()` at 16 (the process had 13 threads). Only setting the thread count fixed it: 24 ms.
+- **Batch times varied by up to 40% between runs** on the laptop, so I took three runs and report ranges.
+
+**Learned:**
+- **A container can see more cores than it may use.** Thread pools sized from the core count then fight over the CPU they're allowed. Set thread counts from the real limit.
+- **Measure where it will run.** 0025's harness measurement (first run, uncached) turned a 1.4-times difference into a 5-to-10-times one.
+- **Odd numbers are information.** Both models taking exactly the same slow time pointed at the setup, not the models.
+
+**Then, the hybrid with jina on dev only:**
+- `eval.tune` takes `--model`, and its worst case now also uses the model's own tuned weights. Before, it always used `CHOSEN`, which had been tuned for MiniLM; I caught that in jina's first run.
+- **Ranking:**
+  - both reach 0.993 on dev (67 of 68 first);
+  - held-out halves: MiniLM 0.985 and 0.971, jina 0.985 and 0.980;
+  - worst case: 0.971 against 0.978.
+- **Alerts at matched recall:**
+  - MiniLM at 0.85: precision 0.87, recall 0.88;
+  - jina at 0.975: precision 0.91, recall 0.91.
+  - That's 2 more right alerts out of about 68: noise-level.
+- **jina's scores are bunched:** its cut-off sits between 0.95 and 1.00, where 0.01 moves precision by 3–10 points, so it's fragile.
+- The full tables are in [matching-results.md](matching-results.md#the-hybrid-with-jina-on-the-dev-split-only).
+
+**Learned (more):**
+- **A better part doesn't always make a better whole.** jina's 0.026 text lead shrank to nothing in ranking once place and time were added. Those bonuses were already fixing what the text model got wrong.
+- **Scores from different models aren't on one scale.** 0.85 means "strong" for MiniLM but lets through 602 pairs for jina. Compare at matched recall, never at the same number.
+
+**Decided (by me, when asked):**
+- **Keep MiniLM.** Recorded in [0032](decisions/0032-keep-minilm-after-measuring-jina.md), which replaces 0025's speed reason without changing its decision. Revisit on real pairs from the pilot.
+
+**Next:**
+- Commit this branch when asked. On the pilot, score both models' hybrids on the real pairs.
+
+---
+
+## 2026-12-06 · Phase 4: the phase review
+
+**Did:**
+- Merged the final table into `main` (cbf266f) after all three CI jobs passed.
+- Wrote [the Phase 4 review](phase-reviews/phase-4.md) from this log, decision records 0023–0031 and the held-back results. Branch `phase-4/review`.
+
+**Decided:**
+- **Follow Phases 2 and 3:** the review's "Did the reasoning hold?" table carries the verdict on each record, and the records' own "What I learned" sections stay empty.
+- **The model question goes into "Changes to the plan" as a measurement to make before Phase 5, not a switch.** Run jina in the ML service, compare memory, image size and speed, and only then re-tune and confirm on real pairs. The test split is spent.
+
+**Learned:**
+- **Writing the review is where the patterns show.**
+  - Time leaked into the test set twice, in different forms.
+  - The one real integration bug was invisible to every unit test.
+  - The phone was skipped in every slice.
+  - None of these stood out within a single day's entry.
+
+**Next:**
+- Decide the model question: measure jina in the ML service.
+- The phone session for Phases 2–4.
+
+---
+
 ## 2026-12-06 · Phase 4: the final held-back table
 
 **Did:**

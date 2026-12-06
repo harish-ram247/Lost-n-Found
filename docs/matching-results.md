@@ -78,6 +78,94 @@ Hybrid score at each cut-off ([0029](decisions/0029-alert-threshold.md)). Every 
   - the hybrid takes about 12 ms;
   - in the app, the embedding is made once in the background, so suggestions only pay for the SQL scan.
 
+## Serving cost: MiniLM against jina in the ML service
+
+Measured on 2026-12-06, after the held-back run, to check the speed reason in [0025](decisions/0025-embedding-model.md). It doesn't touch the test split.
+
+```powershell
+docker build -t lostnfound-ml:minilm ml
+docker build -t lostnfound-ml:jina --build-arg EMBEDDING_MODEL=jinaai/jina-embeddings-v2-small-en ml
+cd ml
+.venv\Scripts\python -m eval.bench_service --one-core minilm=lostnfound-ml:minilm jina=lostnfound-ml:jina
+```
+
+The set's 228 reports (74 characters on average) were sent to the real container, the way the backend sends them.
+
+**One core, one thread,** like a 1-vCPU host. Three runs, so each cell is a range:
+
+| | MiniLM | jina |
+| :--- | :--- | :--- |
+| Image on disk | 717 MB | 751 MB |
+| Vector size | 384 | 512 |
+| Start-up, until `/health` answers | 2.2–2.4 s | 2.1–2.8 s |
+| Peak memory | 244 MiB | 327 MiB |
+| 1 text | 24–26 ms | 33–40 ms |
+| 32 texts, median | 415–466 ms | 472–666 ms |
+
+**Every core of the laptop** (16 visible to Docker), one run:
+- MiniLM: 17 ms for 1 text and 192 ms for 32;
+- jina: 27 ms and 243 ms.
+
+**What this says:**
+- **0025's speed gap doesn't hold in the service.** It reported 7 ms against 40–70 ms. Served, jina is about 1.1–1.7 times slower than MiniLM, not 5–10 times. Both embed a new post well under the job's 5-second poll.
+- **jina costs about 83 MiB more memory** (327 against 244 MiB at peak). Both fit a 512 MB host.
+- **A switch isn't free:**
+  - its vectors have 512 numbers, so `item_embeddings` needs a migration;
+  - every item must be embedded again, and the alert job must not treat those as new;
+  - the hybrid weights and the alert cut-off must be chosen again on dev;
+  - the test split is spent, so nothing would confirm the new numbers until real pairs arrive.
+
+**Found while measuring:** limiting the container with `--cpus 1` made every request 6 to 9 times slower, for both models (205 ms for one text).
+- The container still sees all 16 host cores, so ONNX Runtime starts a thread for each, and they take turns on the one allowed.
+- Pinning to one core (`--cpuset-cpus 0`) wasn't enough either, because Python's `os.cpu_count()` still reports 16.
+- The service now takes `EMBEDDING_THREADS`; with it set to 1, one text takes 24 ms.
+- Any host that caps CPU this way needs it set, or the service will be several times slower than it should be.
+
+## The hybrid with jina, on the dev split only
+
+Measured on 2026-12-06 to see whether jina's lead on text alone survives inside the hybrid score. It uses only the dev split; the test split is spent.
+
+```powershell
+cd ml
+.venv\Scripts\python -m eval.tune --model jina_small
+```
+
+Each model gets its own best weights from the same 192-combination grid:
+- MiniLM: place 0.1, time 0.2, 24 h, the weights in use;
+- jina: place 0.05, time 0.1, 24 h.
+
+**Ranking:**
+
+| | MiniLM | jina |
+| :--- | :--- | :--- |
+| Text only, MRR | 0.923 | 0.949 |
+| Hybrid, tuned on all of dev (in-sample) | 0.993 | 0.993 |
+| 2-fold, held-out halves | 0.985 and 0.971 | 0.985 and 0.980 |
+| Worst case (look-alikes moved next to their pair) | 0.971 | 0.978 |
+
+**Alerts,** at cut-offs giving about the same recall. The two models' scores sit on different scales, so the same number means different things:
+
+| | MiniLM at 0.85 (in use) | jina at 0.975 |
+| :--- | :--- | :--- |
+| Alerts, and how many right | 69, 60 right | 68, 62 right |
+| Precision | 0.87 | 0.91 |
+| Recall | 0.88 | 0.91 |
+| Owners with a wrong alert | 8 | 5 |
+| Never-found owners alerted | 1 | 2 |
+| Worst-case precision | 0.82 | 0.85 |
+
+**What this says:**
+- **Inside the hybrid, jina's text lead mostly disappears.** Both put 67 of 68 true items first. The held-out halves differ by one query's worth of MRR. The place and time bonuses do the work that the better text model would.
+- **Its alerts are slightly better:**
+  - 2 more right out of about 68;
+  - 3 fewer owners with a wrong alert;
+  - 3 points of precision in the worst case.
+  - That's within the noise of 68 synthetic pairs.
+- **jina's scores are bunched up,** which makes its cut-off fragile.
+  - Unrelated texts already score high on cosine: 602 pairs reach 0.85.
+  - Its precision goes from 0.75 to 0.96 between cut-offs 0.95 and 0.995, so a shift of 0.01 moves it by 3–10 points.
+  - MiniLM covers about the same precision range (0.74 to 0.96) between 0.80 and 0.95, a band more than three times as wide, at about 2.6 points per 0.01. A small drift in scores on real posts matters less.
+
 ## Limits
 
 - **Small:** 34 test pairs. One pair is 3 points of R@1. A difference of a few hundredths is noise.

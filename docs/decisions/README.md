@@ -37,6 +37,7 @@ One file per decision that would be hard or costly to change later: a tool, a de
 | [0029](0029-alert-threshold.md) | Alert cut-off: a hybrid score of 0.85, measured per alert, with a margin above the plan's 70% precision | Accepted | 2026-12-05 |
 | [0030](0030-match-alerts.md) | Match alerts: a job checks each newly embedded item once, alerts lost-report owners through the outbox, at most 3 a day per report | Accepted | 2026-12-06 |
 | [0031](0031-not-mine.md) | "Not mine": the lost report's owner rules out a pair, which disappears from both sides and is never alerted | Accepted | 2026-12-06 |
+| [0032](0032-keep-minilm-after-measuring-jina.md) | Keep all-MiniLM-L6-v2 after measuring jina in the service and inside the hybrid | Accepted | 2026-12-06 |
 
 ## Rules
 
