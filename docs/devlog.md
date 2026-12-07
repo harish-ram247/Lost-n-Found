@@ -25,6 +25,28 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-07 · Phase 5: README rewrite
+
+**Did:**
+- Took four screenshots with demo data loaded (home, dark mode, a found item, matches for a lost report) into docs/screenshots/.
+- Rewrote README.md for people seeing the project for the first time: the problem, how matching works, an architecture diagram (Mermaid, so GitHub draws it from text), the held-back matching results, the stack, test counts, decision records, and how to run it. Kept all the run details from the old README.
+- Ticked "Deploy with HTTPS" (the laptop through ngrok, [0036](decisions/0036-live-demo-ngrok-laptop.md)) and "Get the app to pilot users" (a signed APK) in plan.md.
+
+**Decided:**
+- Results table shows only four rows (random, full-text baseline, embeddings only, hybrid) and links to the full tables. A reader needs the comparison, not every variant.
+- Mermaid rather than an image for the diagram: it lives in the README as text, so it changes with the code in the same commit.
+
+**Broke / stuck:**
+- Demo mode cleaned the clock and battery but this phone still showed notification icons, so the status bar is cropped off the screenshots. My own test posts (with personal photos) stay out of them: only demo data is shown.
+
+**Learned:**
+- A README is read top-down by someone deciding in a minute whether to keep reading: the problem and the result first, setup last.
+
+**Next:**
+- Record the demo video and link it at the top of the README.
+
+---
+
 ## 2026-12-06 · Phase 5: glossier glass Report button
 
 **Did:**

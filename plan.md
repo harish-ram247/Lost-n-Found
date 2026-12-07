@@ -238,10 +238,10 @@ Embeddings may not beat keyword search on short text such as "black wallet". Rep
 *Re-scoped on 2026-12-06: first a complete showcase that runs entirely on my own laptop and accounts (demo data, a live link for demos, an APK, a README and a demo video). The college-wide pilot, and the Phase 1 work it needs, come later. Items marked (later) wait for it.*
 
 - [x] Demo data: campus places, demo students, lost and found items and claims, with planted matches the app's own jobs find. *(`scripts/demo-data.ps1`; removable.)*
-- [ ] Deploy with HTTPS and secrets outside the code. Check current free-tier limits first.
+- [x] Deploy with HTTPS and secrets outside the code. Check current free-tier limits first. *(The laptop behind an ngrok static domain for demos, [0036](docs/decisions/0036-live-demo-ngrok-laptop.md); a VM setup is ready in [docs/deploy.md](docs/deploy.md).)*
 - [x] Automated database backup, and one practised restore. *(Nightly `pg_dump` and photo archive, kept 7 days and pulled to the laptop; restore practised on a throwaway copy of the production stack. [0035](docs/decisions/0035-backups.md).)*
 - [ ] Load-test the feed and matching endpoints with k6. (optional)
-- [ ] Get the app to pilot users through a Play Store testing track (or an APK if that isn't ready).
+- [x] Get the app to pilot users through a Play Store testing track (or an APK if that isn't ready). *(A signed release APK, shared directly; [docs/demo.md](docs/demo.md).)*
 - [ ] (later) Pilot with real students; track the Phase 1 measures.
 - [ ] (later) Track alert precision ("Not mine" rate) and claim rejection rate; retune the cut-off and limits.
 - [ ] README with architecture diagram, screenshots, evaluation results, load numbers and a short demo video.
