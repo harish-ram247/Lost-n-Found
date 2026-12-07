@@ -203,15 +203,18 @@ fun FeedScreen(
 @Composable
 private fun GlassReportButton(hazeState: HazeState, expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(20.dp)
-    // The brand indigo in both themes (the dark theme's primary is too pale for white text);
-    // a softer highlight than the default, so it reads as a button rather than a bubble.
+    // The glossy lavender glass the owner picked, the same in both themes: indigo tint and soft
+    // highlights over a fixed light base, so it reads the same on light and dark screens.
     val style = remember {
         GlassStyle {
             shape(shape)
-            tint(BrandIndigo.copy(alpha = 0.86f))
+            backgroundColor(GlassBase)
+            tint(BrandIndigo.copy(alpha = 0.62f))
             fallbackColor(BrandIndigo)
-            specularIntensity(0.25f)
-            rimHighlight(0.35f, 1.dp, 0f)
+            // Light from the top: a soft sheen across the upper half and a bright rim
+            lightPosition(Alignment.TopCenter)
+            specularIntensity(0.7f)
+            rimHighlight(0.9f, 1.5.dp, 0.5f)
         }
     }
     val interaction = remember { MutableInteractionSource() }
@@ -255,3 +258,6 @@ private fun BlockedBanner(me: Me) {
         )
     }
 }
+
+/** The light base under the Report button's glass. */
+private val GlassBase = Color(0xFFF8F7FF)

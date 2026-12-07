@@ -82,8 +82,7 @@ fun PagedItemList(
     val isRefreshing = state.loading && state.items.isNotEmpty()
     // Ids whose entrance has played, so cards animate in once, not every time they scroll back into view
     val appeared = remember { mutableSetOf<String>() }
-    // The screen colour is part of the backdrop, so glass over an empty area still has something to tint
-    val backdrop = if (hazeState != null) Modifier.hazeSource(hazeState).background(MaterialTheme.colorScheme.background) else Modifier
+    val backdrop = if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,

@@ -25,6 +25,19 @@ Newest entries at the top. One entry per working session: what I did, what I dec
 
 ---
 
+## 2026-12-06 · Phase 5: glossier glass Report button
+
+**Did:**
+- **The Report button is lighter lavender glass:** an indigo tint over a light base, light from the top for a sheen, and a bright rim, the same in both themes. I picked this from a screenshot of an earlier build.
+
+**Broke / stuck:**
+- **Switching between light and dark mode made every card disappear** until the app restarted. The cause was the screen background I had added to the blur source (to stop the button vanishing in dark mode). The button's own light base (`backgroundColor` in its glass style) solves that instead, so the background is gone and cards survive the theme switch.
+
+**Learned:**
+- **Test a theme switch, not just a fresh start.** Android recreates the screen when the theme changes, which is a different path from opening the app.
+
+---
+
 ## 2026-12-06 · Phase 5: UI polish
 
 **Decided:**
